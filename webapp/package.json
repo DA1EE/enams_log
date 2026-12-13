@@ -1,0 +1,11 @@
+{
+  "name": "enams-eingriffsdoku-webapp",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "ENAMS Eingriffe und Gerätebuch – gemeinsame Oberfläche und Browser-Version (Variante C)",
+  "scripts": {
+    "test": "node tests/run.mjs && node tests/banner.mjs",
+    "start": "python3 -m http.server 8765 --bind 127.0.0.1"
+  }
+}

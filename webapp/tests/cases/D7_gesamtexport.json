@@ -1,0 +1,212 @@
+[
+ {
+  "id": "D.7-01",
+  "applies": "both",
+  "title": "Gesamtexport mit Storniertem in leere Datenbank übernehmen",
+  "fixture": "station332,three_in_dep1",
+  "steps": [
+   {
+    "req": "POST /api/deployments",
+    "body": {
+     "start_utc": "2026-12-01T00:00:00Z",
+     "end_utc": "2026-12-02T00:00:00Z",
+     "location_name": "Hof",
+     "latitude_deg": "49,9",
+     "longitude_deg": "11,6",
+     "country": "DE",
+     "central_transfer_allowed": false,
+     "values": {
+      "classification": "residential",
+      "solar_plant": "yes",
+      "wallbox": null,
+      "heat_pump": null,
+      "battery_storage": null,
+      "powerline": "no"
+     }
+    },
+    "status": 201,
+    "save": {
+     "d2": "uid"
+    }
+   },
+   {
+    "req": "POST /api/deployments/${d2}/cancel",
+    "body": {
+     "with_values": true
+    },
+    "status": 200
+   },
+   {
+    "req": "GET /api/export/full",
+    "schema": "full",
+    "save": {
+     "full": ""
+    }
+   },
+   {
+    "backend": "B"
+   },
+   {
+    "req": "POST /api/import/full",
+    "body": {
+     "file": "${full}"
+    },
+    "status": 201
+   },
+   {
+    "req": "GET /api/export/full",
+    "expect": "${full}"
+   }
+  ]
+ },
+ {
+  "id": "D.7-02",
+  "applies": "both",
+  "title": "Übernahme in nicht leere Datenbank",
+  "fixture": "station332",
+  "steps": [
+   {
+    "req": "GET /api/export/full",
+    "save": {
+     "full": ""
+    }
+   },
+   {
+    "req": "POST /api/import/full",
+    "body": {
+     "file": "${full}"
+    },
+    "status": 409,
+    "code": "not_empty"
+   }
+  ]
+ },
+ {
+  "id": "D.7-03",
+  "applies": "both",
+  "title": "Übernahme mit einem ungültigen Datensatz",
+  "fixture": "station332,three_in_dep1",
+  "steps": [
+   {
+    "req": "GET /api/export/full",
+    "save": {
+     "full": ""
+    }
+   },
+   {
+    "set": "bad",
+    "from": "full",
+    "edit": [
+     {
+      "path": "interventions.2.switching",
+      "value": "an"
+     }
+    ]
+   },
+   {
+    "backend": "B"
+   },
+   {
+    "req": "POST /api/import/full",
+    "body": {
+     "file": "${bad}"
+    },
+    "status": 400,
+    "code": "validation_failed",
+    "expect": {
+     "error": {
+      "$contains": "interventions/2"
+     }
+    }
+   },
+   {
+    "req": "GET /api/interventions?include_cancelled=1",
+    "expect": []
+   },
+   {
+    "req": "GET /api/device",
+    "expect": null
+   }
+  ]
+ },
+ {
+  "id": "D.7-04",
+  "applies": "both",
+  "title": "Übernahme mit unbekanntem Feld des Feldkatalogs",
+  "fixture": "station332",
+  "steps": [
+   {
+    "req": "GET /api/export/full",
+    "save": {
+     "full": ""
+    }
+   },
+   {
+    "set": "f",
+    "from": "full",
+    "edit": [
+     {
+      "path": "site_fields.6",
+      "value": {
+       "field_key": "antenna",
+       "label": "Antenne",
+       "value_type": "text",
+       "unit": null,
+       "options": null,
+       "required": false,
+       "active": true,
+       "sort_order": 70
+      }
+     },
+     {
+      "path": "site_values.6",
+      "value": {
+       "uid": "44444444-4444-4444-8444-444444444444",
+       "deployment_uid": "${dep1}",
+       "field_key": "antenna",
+       "field_value": "Mini-Whip",
+       "valid_from_utc": "2026-11-16T00:00:00Z",
+       "remark": null,
+       "recorded_utc": "2026-12-13T10:00:00Z",
+       "cancelled_utc": null
+      }
+     }
+    ]
+   },
+   {
+    "backend": "B"
+   },
+   {
+    "req": "POST /api/import/full",
+    "body": {
+     "file": "${f}"
+    },
+    "status": 201
+   },
+   {
+    "req": "GET /api/site-fields",
+    "expect": {
+     "$some": {
+      "field_key": "antenna",
+      "active": false
+     }
+    }
+   },
+   {
+    "req": "GET /api/export/logbook?deployment_uid=${dep1}",
+    "expect": {
+     "deployments": [
+      {
+       "values": {
+        "$some": {
+         "field_key": "antenna",
+         "value": "Mini-Whip"
+        }
+       }
+      }
+     ]
+    }
+   }
+  ]
+ }
+]

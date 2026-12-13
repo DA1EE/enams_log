@@ -1,0 +1,26 @@
+# Echte Daten der Station 332 (Rufzeichen, Ort, Haushaltsereignisse): nur lokal
+prototypes/
+architecture/*(1).md
+
+# Auslieferungspakete und Exporte
+*.tar.gz
+*.zip
+enams-full_*.json
+enams-interventions_*.json
+enams-interventions_*.csv
+enams-logbook_*.json
+
+# Werkzeuge
+node_modules/
+.claude/settings.local.json
+
+# Betriebssystem, Editor, Synology Drive
+.DS_Store
+Thumbs.db
+desktop.ini
+*~
+*.swp
+@eaDir/
+#recycle/
+*.SynologyWorkingDirectory
+.SynologyWorkingDirectory/

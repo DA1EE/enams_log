@@ -1,0 +1,257 @@
+[
+ {
+  "id": "D.9-04",
+  "applies": "browser",
+  "title": "Eingriff erfasst, noch nie exportiert; dann Gesamtexport",
+  "steps": [
+   {
+    "req": "GET /api/status",
+    "expect": {
+     "has_data": false,
+     "last_export_utc": null,
+     "changes_since_export": 0
+    }
+   },
+   {
+    "req": "POST /api/interventions",
+    "body": {
+     "occurred_utc": "2026-12-13T09:00:00Z",
+     "switching": "on",
+     "description": "Wallbox eingeschaltet",
+     "category_name": "Wallbox"
+    },
+    "status": 201
+   },
+   {
+    "req": "GET /api/status",
+    "expect": {
+     "has_data": true,
+     "last_export_utc": null,
+     "changes_since_export": 1
+    }
+   },
+   {
+    "now": "2026-12-13T10:05:00Z"
+   },
+   {
+    "req": "GET /api/export/full",
+    "schema": "full"
+   },
+   {
+    "req": "GET /api/status",
+    "expect": {
+     "last_export_utc": "2026-12-13T10:05:00Z",
+     "changes_since_export": 0
+    }
+   },
+   {
+    "req": "POST /api/interventions",
+    "body": {
+     "occurred_utc": "2026-12-13T09:30:00Z",
+     "switching": "on",
+     "description": "Wallbox eingeschaltet",
+     "category_name": "Wallbox"
+    },
+    "status": 201
+   },
+   {
+    "req": "POST /api/interventions",
+    "body": {
+     "occurred_utc": "2026-12-13T09:40:00Z",
+     "switching": "on",
+     "description": "Wallbox eingeschaltet",
+     "category_name": "Wallbox"
+    },
+    "status": 201
+   },
+   {
+    "req": "GET /api/status",
+    "expect": {
+     "changes_since_export": 2
+    }
+   }
+  ]
+ },
+ {
+  "id": "D.9-13",
+  "applies": "browser",
+  "title": "Zwei Datenbestände mit überschneidenden Einsätzen",
+  "fixture": "station332",
+  "steps": [
+   {
+    "req": "GET /local/datasets",
+    "expect": {
+     "datasets": {
+      "$length": 1
+     }
+    },
+    "save": {
+     "ds332": "active"
+    }
+   },
+   {
+    "req": "POST /local/datasets",
+    "body": {},
+    "status": 201,
+    "save": {
+     "ds400": "id"
+    }
+   },
+   {
+    "req": "GET /api/device",
+    "expect": null
+   },
+   {
+    "req": "PUT /api/device",
+    "body": {
+     "enams_id": 400,
+     "device_name": "Oberpfalz 1",
+     "serial_number": "77"
+    },
+    "status": 201
+   },
+   {
+    "req": "POST /api/deployments",
+    "body": {
+     "start_utc": "2026-11-20T00:00:00Z",
+     "end_utc": null,
+     "location_name": "Regensburg",
+     "latitude_deg": "49,9",
+     "longitude_deg": "11,6",
+     "country": "DE",
+     "central_transfer_allowed": false,
+     "values": {
+      "classification": "residential",
+      "solar_plant": "yes",
+      "wallbox": null,
+      "heat_pump": null,
+      "battery_storage": null,
+      "powerline": "no"
+     }
+    },
+    "status": 201
+   },
+   {
+    "req": "POST /api/interventions",
+    "body": {
+     "occurred_utc": "2026-11-21T10:00:00Z",
+     "switching": "on",
+     "description": "Pumpe",
+     "category_name": "Pumpe"
+    },
+    "status": 201
+   },
+   {
+    "req": "GET /api/export/full",
+    "expect": {
+     "device": {
+      "enams_id": 400
+     },
+     "deployments": [
+      {
+       "location_name": "Regensburg"
+      }
+     ],
+     "categories": [
+      {
+       "name": "Pumpe"
+      }
+     ]
+    }
+   },
+   {
+    "req": "GET /local/datasets",
+    "expect": {
+     "active": "${ds400}",
+     "datasets": {
+      "$some": {
+       "id": "${ds332}",
+       "enams_id": 332,
+       "device_name": "Franken 2",
+       "active": false
+      }
+     }
+    }
+   },
+   {
+    "req": "POST /local/datasets/${ds332}/activate",
+    "body": {},
+    "status": 200
+   },
+   {
+    "req": "GET /api/export/full",
+    "expect": {
+     "device": {
+      "enams_id": 332
+     },
+     "deployments": [
+      {
+       "location_name": "Bayreuth"
+      }
+     ],
+     "categories": []
+    }
+   }
+  ]
+ },
+ {
+  "id": "D.9-17",
+  "applies": "browser",
+  "title": "Datenbestand entfernen nur nach Gesamtexport und Rückfrage",
+  "fixture": "station332",
+  "steps": [
+   {
+    "req": "POST /local/datasets",
+    "body": {},
+    "status": 201,
+    "save": {
+     "ds2": "id"
+    }
+   },
+   {
+    "req": "PUT /api/device",
+    "body": {
+     "enams_id": 400,
+     "device_name": "Oberpfalz 1",
+     "serial_number": "77"
+    },
+    "status": 201
+   },
+   {
+    "req": "DELETE /local/datasets/${ds2}",
+    "body": {
+     "confirm": true
+    },
+    "status": 409,
+    "code": "export_required"
+   },
+   {
+    "req": "GET /api/export/full"
+   },
+   {
+    "req": "DELETE /local/datasets/${ds2}",
+    "body": {},
+    "status": 400,
+    "code": "validation_failed"
+   },
+   {
+    "req": "DELETE /local/datasets/${ds2}",
+    "body": {
+     "confirm": true
+    },
+    "status": 200,
+    "expect": {
+     "datasets": {
+      "$length": 1
+     }
+    }
+   },
+   {
+    "req": "GET /api/device",
+    "expect": {
+     "enams_id": 332
+    }
+   }
+  ]
+ }
+]

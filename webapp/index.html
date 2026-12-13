@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="theme-color" content="#00468C">
+<meta name="description" content="Eingriffe und Gerätebuch für eine ENAMS-Messstation. Die Daten bleiben in diesem Browser.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ENAMS Log">
+<title>ENAMS Eingriffe und Gerätebuch</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/app.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<header class="kopf">
+  <div class="titel"><b><span class="titel-lang">Eingriffe und Gerätebuch</span><span class="titel-kurz">ENAMS Log</span></b><span>ENAMS-Messstation</span></div>
+  <button type="button" class="bestand" id="kopf-bestand" hidden title="Aktiver Datenbestand"></button>
+  <div class="zone-umschalter" id="zone-umschalter" role="group" aria-label="Zeiten anzeigen und eingeben in">
+    <button type="button" data-zone="local" aria-pressed="true">Ortszeit</button><button type="button" data-zone="utc" aria-pressed="false">UTC</button>
+  </div>
+</header>
+<nav class="haupt" id="nav" aria-label="Hauptnavigation">
+  <button type="button" data-tab="erfassen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Erfassen</button>
+  <button type="button" data-tab="eingriffe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Eingriffe</button>
+  <button type="button" data-tab="tage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h8M3 12h14M3 18h5M3 3v18"/></svg><span class="lang">Kategorien über Tage</span></button>
+  <button type="button" data-tab="geraetebuch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z M5 17a3 3 0 0 1 3-3h11"/></svg>Gerätebuch</button>
+  <button type="button" data-tab="mehr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>Mehr</button>
+</nav>
+<div class="band" id="band" role="status" hidden></div>
+<main id="main" tabindex="-1"><p class="leer">Wird geladen …</p></main>
+<dialog id="dlg"></dialog>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<noscript><p style="padding:16px">Diese App braucht JavaScript.</p></noscript>
+</body>
+</html>

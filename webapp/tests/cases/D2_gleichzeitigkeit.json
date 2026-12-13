@@ -1,0 +1,123 @@
+[
+ {
+  "id": "D.2-01",
+  "applies": "both",
+  "title": "Zweimal dieselbe uid mit gleichem Inhalt",
+  "steps": [
+   {
+    "req": "POST /api/interventions",
+    "body": {
+     "occurred_utc": "2026-11-26T15:00:00Z",
+     "switching": "on",
+     "description": "Wallbox eingeschaltet",
+     "category_name": "Wallbox",
+     "uid": "33333333-3333-4333-8333-333333333333"
+    },
+    "status": 201,
+    "save": {
+     "first": ""
+    }
+   },
+   {
+    "req": "POST /api/interventions",
+    "body": {
+     "occurred_utc": "2026-11-26T15:00:00Z",
+     "switching": "on",
+     "description": "Wallbox eingeschaltet",
+     "category_name": "Wallbox",
+     "uid": "33333333-3333-4333-8333-333333333333"
+    },
+    "status": 200,
+    "expect": "${first}"
+   },
+   {
+    "req": "GET /api/interventions",
+    "expect": {
+     "$length": 1
+    }
+   }
+  ]
+ },
+ {
+  "id": "D.2-02",
+  "applies": "both",
+  "title": "Dieselbe uid mit anderer Beschreibung",
+  "steps": [
+   {
+    "req": "POST /api/interventions",
+    "body": {
+     "occurred_utc": "2026-11-26T15:00:00Z",
+     "switching": "on",
+     "description": "Wallbox eingeschaltet",
+     "category_name": "Wallbox",
+     "uid": "33333333-3333-4333-8333-333333333333"
+    },
+    "status": 201
+   },
+   {
+    "req": "POST /api/interventions",
+    "body": {
+     "occurred_utc": "2026-11-26T15:00:00Z",
+     "switching": "on",
+     "description": "anders",
+     "category_name": "Wallbox",
+     "uid": "33333333-3333-4333-8333-333333333333"
+    },
+    "status": 409,
+    "code": "uid_conflict"
+   },
+   {
+    "req": "GET /api/interventions",
+    "expect": [
+     {
+      "description": "Wallbox eingeschaltet"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "D.2-04",
+  "applies": "both",
+  "title": "Zwei Korrekturen mit demselben row_version",
+  "steps": [
+   {
+    "req": "POST /api/interventions",
+    "body": {
+     "occurred_utc": "2026-11-26T15:00:00Z",
+     "switching": "on",
+     "description": "Wallbox eingeschaltet",
+     "category_name": "Wallbox"
+    },
+    "status": 201,
+    "save": {
+     "i": "uid"
+    }
+   },
+   {
+    "req": "PATCH /api/interventions/${i}",
+    "body": {
+     "row_version": 1,
+     "description": "erste"
+    },
+    "status": 200
+   },
+   {
+    "req": "PATCH /api/interventions/${i}",
+    "body": {
+     "row_version": 1,
+     "description": "zweite"
+    },
+    "status": 409,
+    "code": "version_conflict"
+   },
+   {
+    "req": "GET /api/interventions/${i}",
+    "expect": {
+     "description": "erste",
+     "row_version": 2
+    }
+   }
+  ]
+ }
+]

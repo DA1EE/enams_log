@@ -1,0 +1,229 @@
+/* ENAMS-Eingriffsdoku, Browser-Version. Aussehen aus dem abgestimmten Klick-Prototyp (8.10.4).
+   Alle Farben als CSS-Variablen an dieser einen Stelle (8.10.2); DARC-Werte sind Näherungen (OP-9). */
+:root{
+  /* Farben angelehnt an den DARC e.V. (Blau/Weiß). Näherungswerte: exakte Hausfarben
+     beim Template Owner der Berichtsvorlage (ARCH 7g) erfragen und nur hier eintragen. */
+  --darc-blau:#00468C; --darc-blau-dunkel:#002F5F;
+  --paper:#F1F4F8; --surface:#FFFFFF; --ink:#0E1B2C; --muted:#53627A; --line:#D2DAE5;
+  --accent:var(--darc-blau); --accent-ink:#FFFFFF; --accent-weak:#E2EBF5;
+  --kopf-bg:var(--darc-blau); --kopf-ink:#FFFFFF; --kopf-leise:#C9D8EA;
+  --warn:#9A4A16; --warn-weak:#FBEDE3; --err:#B42318; --ok:#1E6B47;
+  --r-s:6px; --r-m:10px;
+  --nav-h:62px;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+  color: var(--ink); background: var(--paper);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --paper:#0D1520; --surface:#142030; --ink:#E7EDF5; --muted:#98A7BC; --line:#28384F;
+    --accent:#7DB2EE; --accent-ink:#0D1520; --accent-weak:#16304D;
+    --kopf-bg:var(--darc-blau-dunkel); --kopf-ink:#FFFFFF; --kopf-leise:#A9BED8;
+    --warn:#F0A36B; --warn-weak:#3A2618; --err:#FF8A7A; --ok:#7FD1A6;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{min-height:100vh; line-height:1.45; font-size:16px; -webkit-text-size-adjust:100%}
+.num{font-variant-numeric:tabular-nums}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent); outline-offset:2px}
+@media (prefers-reduced-motion: reduce){*{transition:none!important; animation:none!important}}
+
+/* Kopf */
+header.kopf{position:sticky; top:0; z-index:20; background:var(--kopf-bg); color:var(--kopf-ink); border-bottom:1px solid var(--kopf-bg);
+  padding:calc(env(safe-area-inset-top) + 8px) 16px 8px; display:flex; align-items:center; gap:12px}
+.kopf .titel{flex:1; min-width:0}
+.kopf .titel b{display:block; font-size:1rem; font-weight:650; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.kopf .titel > span{display:block; font-size:.82rem; color:var(--kopf-leise)}
+.kopf :focus-visible{outline-color:var(--kopf-ink)}
+
+/* Navigation: unten am Handy, oben ab 900 px */
+nav.haupt{position:fixed; left:0; right:0; bottom:0; z-index:20; background:var(--surface); border-top:1px solid var(--line);
+  display:grid; grid-template-columns:repeat(5,1fr); padding-bottom:env(safe-area-inset-bottom)}
+nav.haupt button{appearance:none; border:0; background:transparent; color:var(--muted); font:inherit; font-size:.8rem;
+  min-height:var(--nav-h); padding:6px 2px; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px}
+nav.haupt button svg{width:22px; height:22px}
+nav.haupt button[aria-current="page"]{color:var(--accent); font-weight:650}
+main{max-width:880px; margin:0 auto; padding:16px 16px calc(var(--nav-h) + 32px + env(safe-area-inset-bottom))}
+@media (min-width:900px){
+  nav.haupt{position:sticky; top:57px; bottom:auto; border-top:0; border-bottom:1px solid var(--line);
+    grid-template-columns:repeat(5,auto); justify-content:center; gap:8px; padding:0}
+  nav.haupt button{flex-direction:row; font-size:.95rem; min-height:48px; padding:0 16px; border-bottom:3px solid transparent}
+  nav.haupt button[aria-current="page"]{border-bottom-color:var(--accent)}
+  main{padding-bottom:48px}
+}
+
+h1{font-size:1.35rem; margin:4px 0 14px; font-weight:680; letter-spacing:-.01em}
+h2{font-size:1.08rem; margin:26px 0 10px; font-weight:650}
+h3{font-size:1rem; margin:18px 0 8px}
+p{margin:0 0 10px}
+.leise{color:var(--muted); font-size:.9rem}
+.flaeche{background:var(--surface); border:1px solid var(--line); border-radius:var(--r-m); padding:16px}
+
+/* Uhr: das Erkennungszeichen der App */
+.uhr{display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 14px; margin:0 0 18px}
+.uhr .zeit{font-size:clamp(2.6rem, 13vw, 4.2rem); font-weight:640; letter-spacing:-.03em; line-height:1; font-variant-numeric:tabular-nums}
+.uhr .zone{font-size:1.1rem; font-weight:650; color:var(--accent)}
+.uhr .rest{flex-basis:100%; color:var(--muted); font-size:.92rem}
+
+/* Formulare */
+.feld{margin:0 0 16px}
+.feld > label, .feld > .lbl{display:block; font-weight:600; margin:0 0 6px; font-size:.95rem}
+input[type=text],input[type=number],input[type=date],input[type=time],select,textarea{
+  width:100%; font:inherit; font-size:16px; color:var(--ink); background:var(--surface);
+  border:1px solid var(--line); border-radius:var(--r-s); padding:10px 12px; min-height:48px}
+textarea{min-height:88px; resize:vertical}
+input:focus,select:focus,textarea:focus{border-color:var(--accent); outline:none; box-shadow:0 0 0 3px var(--accent-weak)}
+.zeile{display:flex; gap:8px; flex-wrap:wrap}
+.zeile > *{flex:1 1 140px}
+.zeile > .fest{flex:0 0 auto}
+.hinweis{font-size:.88rem; color:var(--muted); margin-top:6px}
+.hinweis.warn{color:var(--warn)}
+.fehler{color:var(--err); font-size:.92rem; margin:6px 0 0}
+.fehlerkasten{border:1px solid var(--err); color:var(--err); border-radius:var(--r-s); padding:10px 12px; margin:0 0 14px}
+
+.seg{display:flex; border:1px solid var(--line); border-radius:var(--r-s); overflow:hidden; background:var(--surface)}
+.seg label{flex:1; position:relative; text-align:center; cursor:pointer}
+.seg input{position:absolute; opacity:0; inset:0; margin:0; cursor:pointer}
+.seg > label > span{display:flex; align-items:center; justify-content:center; gap:6px; min-height:48px; padding:6px 8px; font-weight:560; border-left:1px solid var(--line)}
+.seg > label:first-child > span{border-left:0}
+.seg input:checked + span .sch i{border-color:currentColor}
+.seg input:checked + span .sch.ein i{background:currentColor}
+.seg input:checked + span .sch.aus i{background:repeating-linear-gradient(45deg, currentColor 0 2px, transparent 2px 5px)}
+.seg input:checked + span{background:var(--accent); color:var(--accent-ink)}
+.seg input:focus-visible + span{outline:3px solid var(--accent); outline-offset:-3px}
+
+.chips{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px}
+.chip{border:1px solid var(--line); background:var(--surface); color:var(--ink); border-radius:999px; padding:6px 12px; font:inherit; font-size:.88rem; min-height:36px; cursor:pointer}
+.chip:hover{border-color:var(--accent)}
+.chip.vorschlag{border-color:var(--accent); color:var(--accent); font-weight:600}
+details.erklaerung{margin-top:6px; font-size:.9rem}
+details.erklaerung summary{cursor:pointer; color:var(--accent); min-height:36px; display:flex; align-items:center}
+details.erklaerung p{margin:6px 0 8px; color:var(--ink)}
+
+.btn{appearance:none; border:1px solid var(--accent); background:var(--accent); color:var(--accent-ink); font:inherit; font-weight:620;
+  border-radius:var(--r-s); padding:10px 16px; min-height:48px; cursor:pointer}
+.btn.voll{width:100%}
+.btn.ruhig{background:transparent; color:var(--accent)}
+.btn.klein{min-height:40px; padding:6px 12px; font-size:.92rem}
+.btn.gefahr{background:transparent; border-color:var(--err); color:var(--err)}
+.btn[disabled]{opacity:.5; cursor:not-allowed}
+.knoepfe{display:flex; flex-wrap:wrap; gap:8px; margin-top:12px}
+
+/* Schaltungs-Zeichen */
+.sch{display:inline-flex; align-items:center; gap:5px; font-size:.82rem; font-weight:620; white-space:nowrap}
+.sch i{display:inline-block; width:12px; height:12px; border:2px solid var(--accent); border-radius:2px}
+.sch.ein i{background:var(--accent)}
+.sch.aus i{background:repeating-linear-gradient(45deg, var(--accent) 0 2px, transparent 2px 5px)}
+.sch.undefiniert i{transform:rotate(45deg) scale(.8); border-radius:0}
+
+/* Liste der Eingriffe */
+.tag-kopf{position:sticky; top:57px; background:var(--paper); padding:12px 0 6px; font-weight:650; font-size:.95rem; border-bottom:1px solid var(--line); z-index:5}
+@media (min-width:900px){.tag-kopf{top:106px}}
+.eintrag{display:grid; grid-template-columns:4.2rem 1fr; gap:2px 12px; padding:12px 4px; border-bottom:1px solid var(--line); cursor:pointer; background:transparent; width:100%; text-align:left; font:inherit; color:inherit; border-left:0; border-right:0; border-top:0}
+.eintrag:hover{background:var(--accent-weak)}
+.eintrag .t{font-size:1.15rem; font-weight:640; font-variant-numeric:tabular-nums; grid-row:span 3}
+.eintrag .k{font-weight:620; display:flex; flex-wrap:wrap; gap:4px 10px; align-items:center}
+.eintrag .b{color:var(--ink)}
+.eintrag .m{color:var(--muted); font-size:.84rem}
+.eintrag.storniert .t,.eintrag.storniert .k,.eintrag.storniert .b{text-decoration:line-through; color:var(--muted)}
+.marke{display:inline-block; font-size:.76rem; font-weight:620; padding:1px 7px; border-radius:999px; background:var(--warn-weak); color:var(--warn)}
+.marke.neutral{background:var(--accent-weak); color:var(--accent)}
+
+.filter{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; margin-bottom:8px}
+.filter label{font-size:.85rem; color:var(--muted)}
+.check{display:flex; align-items:center; gap:8px; min-height:48px; font-size:.92rem}
+.check input{width:22px; height:22px}
+
+/* Zeitachse */
+.tl-wrap{background:var(--surface); border:1px solid var(--line); border-radius:var(--r-m); padding:8px; overflow-x:auto}
+.tl{display:block; width:100%; height:auto}
+.tl text{fill:var(--muted); font-family:inherit}
+.tl .tagtext{fill:var(--ink); font-weight:600}
+.tl .gitter{stroke:var(--line); stroke-width:1}
+.tl .ein{fill:var(--accent)}
+.tl .aus{fill:url(#schraffur)}
+.tl .fehlt{fill:none; stroke:var(--warn); stroke-width:2; stroke-dasharray:5 4}
+.tl .strich{stroke:var(--ink); stroke-width:2}
+.tl .raute{fill:var(--surface); stroke:var(--accent); stroke-width:2}
+.tl .unsicher{stroke:var(--warn); stroke-width:2}
+.tl #schraffur path{stroke:var(--accent); stroke-width:2}
+.tl #schraffur rect{fill:var(--accent-weak)}
+.legende{display:flex; flex-wrap:wrap; gap:8px 18px; margin:10px 0 0; font-size:.86rem; color:var(--muted)}
+.legende span{display:inline-flex; align-items:center; gap:6px}
+.legende i{display:inline-block; width:22px; height:12px; border-radius:2px}
+
+/* Gerätebuch */
+dl.angaben{display:grid; grid-template-columns:max-content 1fr; gap:6px 16px; margin:0}
+dl.angaben dt{color:var(--muted)}
+dl.angaben dd{margin:0; font-weight:560}
+.einsatz-kopf{display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap}
+.einsatz-kopf h2{margin:0}
+table.felder{width:100%; border-collapse:collapse}
+table.felder th,table.felder td{text-align:left; padding:10px 6px; border-bottom:1px solid var(--line); vertical-align:top}
+table.felder th{font-size:.85rem; color:var(--muted); font-weight:600}
+@media (max-width:560px){
+  table.felder thead{display:none}
+  table.felder tr{display:grid; grid-template-columns:1fr auto; border-bottom:1px solid var(--line); padding:8px 0}
+  table.felder td{border:0; padding:2px 4px}
+  table.felder td.aktion{grid-row:span 2; align-self:center}
+}
+details.verlauf summary{cursor:pointer; color:var(--accent); font-size:.88rem; min-height:32px; display:flex; align-items:center}
+details.verlauf ul{margin:6px 0 0; padding-left:18px; font-size:.9rem}
+.banner{border-left:4px solid var(--warn); background:var(--warn-weak); padding:12px 14px; border-radius:var(--r-s); margin:0 0 14px}
+.liste-einsaetze button{display:block; width:100%; text-align:left; font:inherit; color:inherit; background:var(--surface); border:1px solid var(--line); border-radius:var(--r-s); padding:12px 14px; margin:0 0 8px; cursor:pointer}
+.liste-einsaetze button[aria-current="true"]{border-color:var(--accent); box-shadow:inset 4px 0 0 var(--accent)}
+
+pre.ausgabe{background:var(--surface); border:1px solid var(--line); border-radius:var(--r-s); padding:12px; overflow:auto; max-height:320px; font-size:.82rem}
+
+/* Dialog */
+dialog{border:0; border-radius:var(--r-m); padding:0; width:min(560px, calc(100vw - 24px)); max-height:calc(100dvh - 24px); background:var(--surface); color:var(--ink)}
+dialog::backdrop{background:rgba(20,16,36,.45)}
+dialog form, dialog .inhalt{padding:18px}
+dialog h2{margin-top:0}
+@media (max-width:560px){
+  dialog{width:100vw; max-width:100vw; margin:auto 0 0; border-radius:var(--r-m) var(--r-m) 0 0; max-height:92dvh}
+}
+
+.toast{position:fixed; left:50%; transform:translateX(-50%); bottom:calc(var(--nav-h) + 16px + env(safe-area-inset-bottom)); background:var(--ink); color:var(--paper);
+  padding:10px 16px; border-radius:var(--r-s); z-index:50; font-weight:560; max-width:calc(100vw - 32px)}
+@media (min-width:900px){.toast{bottom:24px}}
+.fuss{margin:36px 0 0; font-size:.85rem; color:var(--muted)}
+.fuss button{background:none; border:0; color:var(--accent); font:inherit; padding:0; cursor:pointer; text-decoration:underline}
+
+/* Ergänzungen der Browser-Version */
+[hidden]{display:none!important}
+.kopf .bestand{font-size:.82rem; background:rgba(255,255,255,.16); color:var(--kopf-ink); border:1px solid rgba(255,255,255,.35);
+  border-radius:999px; padding:4px 10px; white-space:nowrap; cursor:pointer; font:inherit; font-size:.82rem; min-height:32px}
+.band{background:var(--warn-weak); color:var(--ink); border-bottom:2px solid var(--warn); padding:10px 16px}
+.band .innen{max-width:880px; margin:0 auto; display:flex; gap:10px 16px; align-items:center; flex-wrap:wrap}
+.band ul{margin:0; padding:0 0 0 18px; flex:1 1 260px; font-weight:560}
+.band .btn{min-height:44px}
+.utc{display:block; color:var(--muted); font-size:.8rem; font-weight:400}
+.eintrag .t .utc{font-size:.72rem}
+.uhr .zeit{font-size:clamp(2.4rem, 12vw, 3.8rem)}
+table.liste{width:100%; border-collapse:collapse; font-size:.92rem}
+table.liste th,table.liste td{text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); vertical-align:top}
+table.liste th{font-size:.82rem; color:var(--muted); font-weight:600}
+.leer{padding:24px 16px; text-align:center; color:var(--muted)}
+.zahl{font-variant-numeric:tabular-nums}
+.datei{display:block; margin:8px 0}
+.ergebnis{margin-top:12px}
+.unterschiede{max-height:260px; overflow:auto; border:1px solid var(--line); border-radius:var(--r-s); padding:6px 10px; margin:8px 0}
+.unterschiede label{display:flex; gap:8px; align-items:flex-start; padding:6px 0; border-bottom:1px solid var(--line); font-size:.9rem}
+.unterschiede label:last-child{border-bottom:0}
+.unterschiede input{width:20px; height:20px; flex:0 0 auto}
+.ok{color:var(--ok)}
+.dl-zeile{display:flex; gap:8px; flex-wrap:wrap; align-items:center}
+@media (max-width:899px){ nav.haupt .lang{font-size:0} nav.haupt .lang::after{content:"Über Tage"; font-size:.8rem} }
+
+/* Umschalter Ortszeit / UTC im Kopf (ADR-76) */
+header.kopf{flex-wrap:wrap}
+.zone-umschalter{display:inline-flex; border:1px solid rgba(255,255,255,.55); border-radius:999px; overflow:hidden; flex:0 0 auto}
+.zone-umschalter button{appearance:none; border:0; background:transparent; color:var(--kopf-ink); font:inherit; font-size:.85rem; font-weight:600;
+  min-height:36px; min-width:44px; padding:4px 12px; cursor:pointer}
+.zone-umschalter button[aria-pressed="true"]{background:var(--kopf-ink); color:var(--kopf-bg)}
+.zone-umschalter button:focus-visible{outline:3px solid var(--kopf-ink); outline-offset:-3px}
+@media (max-width:420px){ .kopf .titel > span{display:none} .zone-umschalter button{padding:4px 9px} }
+.titel-kurz{display:none}
+@media (max-width:480px){ .titel-lang{display:none} .titel-kurz{display:inline} .bestand-name{display:none} }

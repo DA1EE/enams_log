@@ -1,0 +1,1569 @@
+[
+ {
+  "id": "D.3-01",
+  "applies": "both",
+  "title": "Neuer Einsatz ab später, während einer läuft",
+  "fixture": "station332",
+  "steps": [
+   {
+    "req": "POST /api/deployments",
+    "body": {
+     "start_utc": "2026-12-01T00:00:00Z",
+     "end_utc": null,
+     "location_name": "Bamberg",
+     "latitude_deg": "49,9",
+     "longitude_deg": "11,6",
+     "country": "DE",
+     "central_transfer_allowed": false,
+     "values": {
+      "classification": "residential",
+      "solar_plant": "yes",
+      "wallbox": null,
+      "heat_pump": null,
+      "battery_storage": null,
+      "powerline": "no"
+     }
+    },
+    "status": 201,
+    "save": {
+     "run": "uid"
+    }
+   },
+   {
+    "req": "POST /api/deployments",
+    "body": {
+     "start_utc": "2026-12-05T00:00:00Z",
+     "end_utc": null,
+     "location_name": "Hof",
+     "latitude_deg": "49,9",
+     "longitude_deg": "11,6",
+     "country": "DE",
+     "central_transfer_allowed": false,
+     "values": {
+      "classification": "residential",
+      "solar_plant": "yes",
+      "wallbox": null,
+      "heat_pump": null,
+      "battery_storage": null,
+      "powerline": "no"
+     }
+    },
+    "status": 409,
+    "code": "deployment_running",
+    "expect": {
+     "running": {
+      "uid": "${run}"
+     }
+    }
+   },
+   {
+    "req": "GET /api/deployments",
+    "expect": {
+     "$length": 2
+    }
+   },
+   {
+    "req": "POST /api/deployments",
+    "body": {
+     "start_utc": "2026-12-05T00:00:00Z",
+     "end_utc": null,
+     "location_name": "Hof",
+     "latitude_deg": "49,9",
+     "longitude_deg": "11,6",
+     "country": "DE",
+     "central_transfer_allowed": false,
+     "values": {
+      "classification": "residential",
+      "solar_plant": "yes",
+      "wallbox": null,
+      "heat_pump": null,
+      "battery_storage": null,
+      "powerline": "no"
+     },
+     "end_running": true
+    },
+    "status": 201
+   },
+   {
+    "req": "GET /api/deployments/${run}",
+    "expect": {
+     "end_utc": "2026-12-05T00:00:00Z",
+     "changes": [
+      {
+       "field_name": "end_utc",
+       "old_value": null,
+       "new_value": "2026-12-05T00:00:00Z"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "D.3-02",
+  "applies": "both",
+  "title": "Neuer Einsatz mit Beginn gleich dem Beginn des laufenden",
+  "fixture": "station332",
+  "steps": [
+   {
+    "req": "POST /api/deployments",
+    "body": {
+     "start_utc": "2026-12-01T00:00:00Z",
+     "end_utc": null,
+     "location_name": "Bamberg",
+     "latitude_deg": "49,9",
+     "longitude_deg": "11,6",
+     "country": "DE",
+     "central_transfer_allowed": false,
+     "values": {
+      "classification": "residential",
+      "solar_plant": "yes",
+      "wallbox": null,
+      "heat_pump": null,
+      "battery_storage": null,
+      "powerline": "no"
+     }
+    },
+    "status": 201
+   },
+   {
+    "req": "POST /api/deployments",
+    "body": {
+     "start_utc": "2026-12-01T00:00:00Z",
+     "end_utc": null,
+     "location_name": "Hof",
+     "latitude_deg": "49,9",
+     "longitude_deg": "11,6",
+     "country": "DE",
+     "central_transfer_allowed": false,
+     "values": {
+      "classification": "residential",
+      "solar_plant": "yes",
+      "wallbox": null,
+      "heat_pump": null,
+      "battery_storage": null,
+      "powerline": "no"
+     },
+     "end_running": true
+    },
+    "status": 409,
+    "code": "deployment_overlap"
+   },
+   {
+    "req": "POST /api/deployments",
+    "body": {
+     "start_utc": "2026-11-30T00:00:00Z",
+     "end_utc": null,
+     "location_name": "Hof",
+     "latitude_deg": "49,9",
+     "longitude_deg": "11,6",
+     "country": "DE",
+     "central_transfer_allowed": false,
+     "values": {
+      "classification": "residential",
+      "solar_plant": "yes",
+      "wallbox": null,
+      "heat_pump": null,
+      "battery_storage": null,
+      "powerline": "no"
+     },
+     "end_running": true
+    },
+    "status": 409,
+    "code": "deployment_overlap"
+   }
+  ]
+ },
+ {
+  "id": "D.3-03",
+  "applies": "both",
+  "title": "Laufender Einsatz hat Wert nach dem neuen Beginn",
+  "fixture": "station332",
+  "steps": [
+   {
+    "req": "POST /api/deployments",
+    "body": {
+     "start_utc": "2026-12-01T00:00:00Z",
+     "end_utc": null,
+     "location_name": "Bamberg",
+     "latitude_deg": "49,9",
+     "longitude_deg": "11,6",
+     "country": "DE",
+     "central_transfer_allowed": false,
+     "values": {
+      "classification": "residential",
+      "solar_plant": "yes",
+      "wallbox": null,
+      "heat_pump": null,
+      "battery_storage": null,
+      "powerline": "no"
+     }
+    },
+    "status": 201,
+    "save": {
+     "run": "uid"
+    }
+   },
+   {
+    "req": "POST /api/site-values",
+    "body": {
+     "deployment_uid": "${run}",
+     "field_key": "wallbox",
+     "value": "yes",
+     "valid_from_utc": "2026-12-08T00:00:00Z"
+    },
+    "status": 201
+   },
+   {
+    "req": "POST /api/deployments",
+    "body": {
+     "start_utc": "2026-12-05T00:00:00Z",
+     "end_utc": null,
+     "location_name": "Hof",
+     "latitude_deg": "49,9",
+     "longitude_deg": "11,6",
+     "country": "DE",
+     "central_transfer_allowed": false,
+     "values": {
+      "classification": "residential",
+      "solar_plant": "yes",
+      "wallbox": null,
+      "heat_pump": null,
+      "battery_storage": null,
+      "powerline": "no"
+     },
+     "end_running": true
+    },
+    "status": 409,
+    "code": "site_value_outside_deployment"
+   },
+   {
+    "req": "GET /api/deployments/${run}",
+    "expect": {
+     "end_utc": null
+    }
+   }
+  ]
+ },
+ {
+  "id": "D.3-04",
+  "applies": "both",
+  "title": "Überschneidung mit abgeschlossenem Einsatz",
+  "fixture": "station332",
+  "steps": [
+   {
+    "req": "POST /api/deployments",
+    "body": {
+     "start_utc": "2026-11-20T00:00:00Z",
+     "end_utc": "2026-12-02T00:00:00Z",
+     "location_name": "Hof",
+     "latitude_deg": "49,9",
+     "longitude_deg": "11,6",
+     "country": "DE",
+     "central_transfer_allowed": false,
+     "values": {
+      "classification": "residential",
+      "solar_plant": "yes",
+      "wallbox": null,
+      "heat_pump": null,
+      "battery_storage": null,
+      "powerline": "no"
+     }
+    },
+    "status": 409,
+    "code": "deployment_overlap",
+    "expect": {
+     "error": {
+      "$contains": "Bayreuth"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "D.3-07",
+  "applies": "both",
+  "title": "Einsatz ohne Wert für Solaranlage; mit „unbekannt“ zulässig",
+  "fixture": "station332",
+  "steps": [
+   {
+    "set": "b",
+    "value": {
+     "start_utc": "2026-12-01T00:00:00Z",
+     "end_utc": null,
+     "location_name": "Hof",
+     "latitude_deg": "49,9",
+     "longitude_deg": "11,6",
+     "country": "DE",
+     "central_transfer_allowed": false,
+     "values": {
+      "classification": "residential",
+      "solar_plant": "yes",
+      "wallbox": null,
+      "heat_pump": null,
+      "battery_storage": null,
+      "powerline": "no"
+     }
+    }
+   },
+   {
+    "set": "b",
+    "from": "b",
+    "edit": [
+     {
+      "path": "values.solar_plant",
+      "value": "$delete"
+     }
+    ]
+   },
+   {
+    "req": "POST /api/deployments",
+    "body": "${b}",
+    "status": 400,
+    "code": "validation_failed",
+    "expect": {
+     "error": {
+      "$contains": "Solaranlage"
+     }
+    }
+   },
+   {
+    "set": "b",
+    "from": "b",
+    "edit": [
+     {
+      "path": "values.solar_plant",
+      "value": null
+     }
+    ]
+   },
+   {
+    "req": "POST /api/deployments",
+    "body": "${b}",
+    "status": 201,
+    "expect": {
+     "values": {
+      "$some": {
+       "field_key": "solar_plant",
+       "field_value": null,
+       "valid_from_utc": "2026-12-01T00:00:00Z"
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "D.3-10",
+  "applies": "both",
+  "title": "Einsatz bis 30.11. (Datum), neuer ab 01.12. (Datum)",
+  "fixture": "station332",
+  "steps": [
+   {
+    "req": "POST /api/deployments",
+    "body": {
+     "start_utc": "2026-12-01T00:00:00Z",
+     "end_utc": null,
+     "location_name": "Hof",
+     "latitude_deg": "49,9",
+     "longitude_deg": "11,6",
+     "country": "DE",
+     "central_transfer_allowed": false,
+     "values": {
+      "classification": "residential",
+      "solar_plant": "yes",
+      "wallbox": null,
+      "heat_pump": null,
+      "battery_storage": null,
+      "powerline": "no"
+     }
+    },
+    "status": 201
+   }
+  ]
+ },
+ {
+  "id": "D.3-13",
+  "applies": "both",
+  "title": "API mit reinem Datum als Zeitraum",
+  "steps": [
+   {
+    "req": "GET /api/export/interventions?from=2026-11-23&to=2026-11-29",
+    "expect": {
+     "period": {
+      "from": "2026-11-23T00:00:00Z",
+      "to": "2026-11-29T23:59:59Z"
+     }
+    },
+    "schema": "interventions"
+   }
+  ]
+ },
+ {
+  "id": "D.3-14",
+  "applies": "both",
+  "title": "Land de und DEU",
+  "fixture": "station332",
+  "steps": [
+   {
+    "req": "POST /api/deployments",
+    "body": {
+     "start_utc": "2026-12-01T00:00:00Z",
+     "end_utc": null,
+     "location_name": "Hof",
+     "latitude_deg": "49,9",
+     "longitude_deg": "11,6",
+     "country": "DEU",
+     "central_transfer_allowed": false,
+     "values": {
+      "classification": "residential",
+      "solar_plant": "yes",
+      "wallbox": null,
+      "heat_pump": null,
+      "battery_storage": null,
+      "powerline": "no"
+     }
+    },
+    "status": 400,
+    "code": "validation_failed"
+   },
+   {
+    "req": "POST /api/deployments",
+    "body": {
+     "start_utc": "2026-12-01T00:00:00Z",
+     "end_utc": null,
+     "location_name": "Hof",
+     "latitude_deg": "49,9",
+     "longitude_deg": "11,6",
+     "country": "de",
+     "central_transfer_allowed": false,
+     "values": {
+      "classification": "residential",
+      "solar_plant": "yes",
+      "wallbox": null,
+      "heat_pump": null,
+      "battery_storage": null,
+      "powerline": "no"
+     }
+    },
+    "status": 201,
+    "expect": {
+     "country": "DE"
+    }
+   }
+  ]
+ },
+ {
+  "id": "D.3-15",
+  "applies": "both",
+  "title": "Einordnung urban abgewiesen",
+  "fixture": "station332",
+  "steps": [
+   {
+    "set": "b",
+    "value": {
+     "start_utc": "2026-12-01T00:00:00Z",
+     "end_utc": null,
+     "location_name": "Hof",
+     "latitude_deg": "49,9",
+     "longitude_deg": "11,6",
+     "country": "DE",
+     "central_transfer_allowed": false,
+     "values": {
+      "classification": "residential",
+      "solar_plant": "yes",
+      "wallbox": null,
+      "heat_pump": null,
+      "battery_storage": null,
+      "powerline": "no"
+     }
+    }
+   },
+   {
+    "set": "b",
+    "from": "b",
+    "edit": [
+     {
+      "path": "values.classification",
+      "value": "urban"
+     }
+    ]
+   },
+   {
+    "req": "POST /api/deployments",
+    "body": "${b}",
+    "status": 400,
+    "code": "validation_failed"
+   }
+  ]
+ },
+ {
+  "id": "D.3-16",
+  "applies": "both",
+  "title": "Koordinaten gerundet, ungerundeter Wert nirgends",
+  "fixture": "station332",
+  "steps": [
+   {
+    "req": "POST /api/deployments",
+    "body": {
+     "start_utc": "2026-12-01T00:00:00Z",
+     "end_utc": null,
+     "location_name": "Hof",
+     "latitude_deg": "50,123",
+     "longitude_deg": "8,456",
+     "country": "DE",
+     "central_transfer_allowed": false,
+     "values": {
+      "classification": "residential",
+      "solar_plant": "yes",
+      "wallbox": null,
+      "heat_pump": null,
+      "battery_storage": null,
+      "powerline": "no"
+     }
+    },
+    "status": 201,
+    "expect": {
+     "latitude_deg": 50.1,
+     "longitude_deg": 8.5
+    },
+    "save": {
+     "d": "uid"
+    }
+   },
+   {
+    "req": "PATCH /api/deployments/${d}",
+    "body": {
+     "row_version": 1,
+     "latitude_deg": "50,1449"
+    },
+    "status": 200,
+    "expect": {
+     "latitude_deg": 50.1
+    }
+   },
+   {
+    "req": "GET /api/export/full",
+    "expect": {
+     "$notContains": "50.123"
+    }
+   },
+   {
+    "req": "GET /api/export/full",
+    "expect": {
+     "$notContains": "50.1449"
+    }
+   },
+   {
+    "req": "GET /api/deployments/${d}",
+    "expect": {
+     "row_version": 1,
+     "changes": []
+    }
+   },
+   {
+    "req": "PATCH /api/deployments/${d}",
+    "body": {
+     "row_version": 1,
+     "latitude_deg": "95,04"
+    },
+    "status": 400,
+    "code": "validation_failed",
+    "expect": {
+     "error": {
+      "$notContains": "95"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "D.3-17",
+  "applies": "both",
+  "title": "Längengrad 11,55 und -11,55 kaufmännisch gerundet",
+  "fixture": "station332",
+  "steps": [
+   {
+    "req": "POST /api/deployments",
+    "body": {
+     "start_utc": "2026-12-01T00:00:00Z",
+     "end_utc": "2026-12-02T00:00:00Z",
+     "location_name": "Hof",
+     "latitude_deg": "49,9",
+     "longitude_deg": "11,55",
+     "country": "DE",
+     "central_transfer_allowed": false,
+     "values": {
+      "classification": "residential",
+      "solar_plant": "yes",
+      "wallbox": null,
+      "heat_pump": null,
+      "battery_storage": null,
+      "powerline": "no"
+     }
+    },
+    "status": 201,
+    "expect": {
+     "longitude_deg": 11.6
+    }
+   },
+   {
+    "req": "POST /api/deployments",
+    "body": {
+     "start_utc": "2026-12-03T00:00:00Z",
+     "end_utc": "2026-12-04T00:00:00Z",
+     "location_name": "Hof",
+     "latitude_deg": "49,9",
+     "longitude_deg": "-11,55",
+     "country": "DE",
+     "central_transfer_allowed": false,
+     "values": {
+      "classification": "residential",
+      "solar_plant": "yes",
+      "wallbox": null,
+      "heat_pump": null,
+      "battery_storage": null,
+      "powerline": "no"
+     }
+    },
+    "status": 201,
+    "expect": {
+     "longitude_deg": -11.6
+    }
+   },
+   {
+    "req": "POST /api/deployments",
+    "body": {
+     "start_utc": "2026-12-05T00:00:00Z",
+     "end_utc": "2026-12-06T00:00:00Z",
+     "location_name": "Hof",
+     "latitude_deg": "49,9",
+     "longitude_deg": "0,04",
+     "country": "DE",
+     "central_transfer_allowed": false,
+     "values": {
+      "classification": "residential",
+      "solar_plant": "yes",
+      "wallbox": null,
+      "heat_pump": null,
+      "battery_storage": null,
+      "powerline": "no"
+     }
+    },
+    "status": 201,
+    "expect": {
+     "longitude_deg": 0
+    }
+   },
+   {
+    "req": "POST /api/deployments",
+    "body": {
+     "start_utc": "2026-12-07T00:00:00Z",
+     "end_utc": "2026-12-08T00:00:00Z",
+     "location_name": "Hof",
+     "latitude_deg": "90,04",
+     "longitude_deg": "11,6",
+     "country": "DE",
+     "central_transfer_allowed": false,
+     "values": {
+      "classification": "residential",
+      "solar_plant": "yes",
+      "wallbox": null,
+      "heat_pump": null,
+      "battery_storage": null,
+      "powerline": "no"
+     }
+    },
+    "status": 201,
+    "expect": {
+     "latitude_deg": 90
+    }
+   },
+   {
+    "req": "POST /api/deployments",
+    "body": {
+     "start_utc": "2026-12-09T00:00:00Z",
+     "end_utc": "2026-12-10T00:00:00Z",
+     "location_name": "Hof",
+     "latitude_deg": "90,05",
+     "longitude_deg": "11,6",
+     "country": "DE",
+     "central_transfer_allowed": false,
+     "values": {
+      "classification": "residential",
+      "solar_plant": "yes",
+      "wallbox": null,
+      "heat_pump": null,
+      "battery_storage": null,
+      "powerline": "no"
+     }
+    },
+    "status": 400,
+    "code": "validation_failed",
+    "expect": {
+     "error": {
+      "$notContains": "90.05"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "D.3-20",
+  "applies": "both",
+  "title": "Einsatz ohne Wahl der Übertragung abgewiesen",
+  "fixture": "station332",
+  "steps": [
+   {
+    "set": "b",
+    "value": {
+     "start_utc": "2026-12-01T00:00:00Z",
+     "end_utc": null,
+     "location_name": "Hof",
+     "latitude_deg": "49,9",
+     "longitude_deg": "11,6",
+     "country": "DE",
+     "central_transfer_allowed": false,
+     "values": {
+      "classification": "residential",
+      "solar_plant": "yes",
+      "wallbox": null,
+      "heat_pump": null,
+      "battery_storage": null,
+      "powerline": "no"
+     }
+    }
+   },
+   {
+    "set": "b",
+    "from": "b",
+    "edit": [
+     {
+      "path": "central_transfer_allowed",
+      "value": "$delete"
+     }
+    ]
+   },
+   {
+    "req": "POST /api/deployments",
+    "body": "${b}",
+    "status": 400,
+    "code": "validation_failed"
+   }
+  ]
+ },
+ {
+  "id": "D.3-21",
+  "applies": "both",
+  "title": "Übertragung ändern: Protokoll und Export",
+  "fixture": "station332",
+  "steps": [
+   {
+    "req": "POST /api/interventions",
+    "body": {
+     "occurred_utc": "2026-11-20T10:00:00Z",
+     "switching": "on",
+     "description": "Wallbox eingeschaltet",
+     "category_name": "Wallbox"
+    },
+    "status": 201
+   },
+   {
+    "req": "PATCH /api/deployments/${dep1}",
+    "body": {
+     "row_version": 1,
+     "central_transfer_allowed": true
+    },
+    "status": 200
+   },
+   {
+    "req": "GET /api/deployments/${dep1}",
+    "expect": {
+     "changes": [
+      {
+       "field_name": "central_transfer_allowed",
+       "old_value": "false",
+       "new_value": "true"
+      }
+     ]
+    }
+   },
+   {
+    "req": "GET /api/export/interventions?deployment_uid=${dep1}",
+    "expect": {
+     "interventions": [
+      {
+       "central_transfer_allowed": true
+      }
+     ]
+    }
+   },
+   {
+    "req": "PATCH /api/deployments/${dep1}",
+    "body": {
+     "row_version": 2,
+     "central_transfer_allowed": false
+    },
+    "status": 200
+   },
+   {
+    "req": "GET /api/export/interventions?deployment_uid=${dep1}",
+    "expect": {
+     "interventions": [
+      {
+       "central_transfer_allowed": false
+      }
+     ]
+    }
+   },
+   {
+    "req": "GET /api/export/logbook?deployment_uid=${dep1}",
+    "expect": {
+     "deployments": [
+      {
+       "central_transfer_allowed": false
+      }
+     ]
+    },
+    "schema": "logbook"
+   }
+  ]
+ },
+ {
+  "id": "D.3-22",
+  "applies": "both",
+  "title": "Korrektur des Standorts",
+  "fixture": "station332",
+  "steps": [
+   {
+    "req": "PATCH /api/deployments/${dep1}",
+    "body": {
+     "row_version": 1,
+     "location_name": "Bayreuth-Süd"
+    },
+    "status": 200
+   },
+   {
+    "req": "GET /api/deployments/${dep1}",
+    "expect": {
+     "location_name": "Bayreuth-Süd",
+     "changes": [
+      {
+       "field_name": "location_name",
+       "old_value": "Bayreuth",
+       "new_value": "Bayreuth-Süd"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "D.3-23",
+  "applies": "both",
+  "title": "Eingriffe eines beendeten Einsatzes löschen",
+  "fixture": "station332,three_in_dep1",
+  "steps": [
+   {
+    "req": "GET /api/deployments",
+    "expect": [
+     {
+      "uid": "${dep1}",
+      "intervention_count": 3
+     }
+    ]
+   },
+   {
+    "req": "POST /api/deployments/${dep1}/delete-interventions",
+    "body": {
+     "expected_count": 3
+    },
+    "status": 200,
+    "expect": {
+     "deleted": 3
+    }
+   },
+   {
+    "req": "GET /api/interventions?include_cancelled=1",
+    "expect": [
+     {
+      "uid": "${before}"
+     },
+     {
+      "uid": "${atend}"
+     }
+    ]
+   },
+   {
+    "req": "GET /api/export/full",
+    "expect": {
+     "change_log": {
+      "$count": [
+       {
+        "table_name": "intervention",
+        "field_name": "deleted",
+        "old_value": null,
+        "new_value": null
+       },
+       3
+      ]
+     },
+     "categories": {
+      "$length": 1
+     },
+     "site_values": {
+      "$length": 6
+     },
+     "deployments": {
+      "$length": 1
+     }
+    }
+   },
+   {
+    "req": "GET /api/export/full",
+    "expect": {
+     "change_log": {
+      "$count": [
+       {
+        "table_name": "deployment",
+        "record_uid": "${dep1}",
+        "field_name": "interventions_deleted",
+        "old_value": "3"
+       },
+       1
+      ]
+     }
+    }
+   },
+   {
+    "req": "GET /api/export/full",
+    "expect": {
+     "change_log": {
+      "$none": {
+       "table_name": "intervention",
+       "field_name": "description"
+      }
+     }
+    }
+   },
+   {
+    "req": "GET /api/export/full",
+    "expect": {
+     "change_log": {
+      "$none": {
+       "table_name": "intervention",
+       "field_name": "cancelled_utc"
+      }
+     }
+    }
+   },
+   {
+    "req": "GET /api/export/full",
+    "expect": {
+     "change_log": {
+      "$some": {
+       "record_uid": "${i2}",
+       "field_name": "deleted"
+      }
+     }
+    }
+   },
+   {
+    "req": "POST /api/deployments/${dep1}/delete-interventions",
+    "body": {
+     "expected_count": 3
+    },
+    "status": 200,
+    "expect": {
+     "deleted": 0
+    }
+   },
+   {
+    "req": "GET /api/export/full",
+    "expect": {
+     "change_log": {
+      "$count": [
+       {
+        "field_name": "interventions_deleted"
+       },
+       1
+      ]
+     }
+    },
+    "save": {
+     "full": ""
+    }
+   },
+   {
+    "backend": "B"
+   },
+   {
+    "req": "POST /api/import/full",
+    "body": {
+     "file": "${full}"
+    },
+    "status": 201
+   },
+   {
+    "req": "GET /api/export/full",
+    "expect": {
+     "change_log": {
+      "$count": [
+       {
+        "field_name": "interventions_deleted"
+       },
+       1
+      ]
+     },
+     "interventions": {
+      "$length": 2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "D.3-25",
+  "applies": "both",
+  "title": "Löschen bei laufendem Einsatz",
+  "fixture": "station332",
+  "steps": [
+   {
+    "req": "POST /api/deployments",
+    "body": {
+     "start_utc": "2026-12-01T00:00:00Z",
+     "end_utc": null,
+     "location_name": "Hof",
+     "latitude_deg": "49,9",
+     "longitude_deg": "11,6",
+     "country": "DE",
+     "central_transfer_allowed": false,
+     "values": {
+      "classification": "residential",
+      "solar_plant": "yes",
+      "wallbox": null,
+      "heat_pump": null,
+      "battery_storage": null,
+      "powerline": "no"
+     }
+    },
+    "status": 201,
+    "save": {
+     "run": "uid"
+    }
+   },
+   {
+    "req": "POST /api/interventions",
+    "body": {
+     "occurred_utc": "2026-12-02T10:00:00Z",
+     "switching": "on",
+     "description": "Wallbox eingeschaltet",
+     "category_name": "Wallbox"
+    },
+    "status": 201
+   },
+   {
+    "req": "POST /api/interventions",
+    "body": {
+     "occurred_utc": "2026-12-12T10:00:00Z",
+     "switching": "on",
+     "description": "Wallbox eingeschaltet",
+     "category_name": "Wallbox"
+    },
+    "status": 201
+   },
+   {
+    "req": "POST /api/deployments/${run}/delete-interventions",
+    "body": {
+     "expected_count": 2
+    },
+    "status": 200,
+    "expect": {
+     "deleted": 2
+    }
+   },
+   {
+    "req": "POST /api/interventions",
+    "body": {
+     "occurred_utc": "2026-12-13T09:00:00Z",
+     "switching": "on",
+     "description": "Wallbox eingeschaltet",
+     "category_name": "Wallbox"
+    },
+    "status": 201,
+    "expect": {
+     "deployment_uid": "${run}"
+    }
+   },
+   {
+    "req": "GET /api/interventions",
+    "expect": {
+     "$length": 1
+    }
+   }
+  ]
+ },
+ {
+  "id": "D.3-26",
+  "applies": "both",
+  "title": "Löschen bei storniertem Einsatz",
+  "fixture": "station332,three_in_dep1",
+  "steps": [
+   {
+    "req": "POST /api/deployments/${dep1}/cancel",
+    "body": {
+     "reason": "falsch",
+     "with_values": true
+    },
+    "status": 200
+   },
+   {
+    "req": "POST /api/deployments/${dep1}/delete-interventions",
+    "body": {
+     "expected_count": 3
+    },
+    "status": 409,
+    "code": "cancelled"
+   },
+   {
+    "req": "GET /api/interventions?include_cancelled=1",
+    "expect": {
+     "$length": 5
+    }
+   }
+  ]
+ },
+ {
+  "id": "D.3-27",
+  "applies": "both",
+  "title": "Löschen mit veralteter Anzahl",
+  "fixture": "station332,three_in_dep1",
+  "steps": [
+   {
+    "req": "POST /api/interventions",
+    "body": {
+     "occurred_utc": "2026-11-25T10:00:00Z",
+     "switching": "on",
+     "description": "Wallbox eingeschaltet",
+     "category_name": "Wallbox"
+    },
+    "status": 201
+   },
+   {
+    "req": "POST /api/deployments/${dep1}/delete-interventions",
+    "body": {
+     "expected_count": 3
+    },
+    "status": 409,
+    "code": "count_mismatch",
+    "expect": {
+     "current_count": 4
+    }
+   },
+   {
+    "req": "GET /api/interventions?include_cancelled=1",
+    "expect": {
+     "$length": 6
+    }
+   }
+  ]
+ },
+ {
+  "id": "D.3-29",
+  "applies": "both",
+  "title": "Beginn eines Einsatzes einen Tag später",
+  "fixture": "station332",
+  "steps": [
+   {
+    "req": "POST /api/interventions",
+    "body": {
+     "occurred_utc": "2026-11-16T10:00:00Z",
+     "switching": "on",
+     "description": "Wallbox eingeschaltet",
+     "category_name": "Wallbox"
+    },
+    "status": 201,
+    "save": {
+     "i": "uid"
+    }
+   },
+   {
+    "req": "PATCH /api/deployments/${dep1}",
+    "body": {
+     "row_version": 1,
+     "start_utc": "2026-11-17T00:00:00Z"
+    },
+    "status": 200,
+    "expect": {
+     "values": {
+      "$count": [
+       {
+        "valid_from_utc": "2026-11-17T00:00:00Z",
+        "cancelled_utc": null
+       },
+       6
+      ]
+     }
+    }
+   },
+   {
+    "req": "GET /api/deployments/${dep1}",
+    "expect": {
+     "values": {
+      "$count": [
+       {
+        "valid_from_utc": "2026-11-16T00:00:00Z",
+        "cancelled_utc": "2026-12-13T10:00:00Z"
+       },
+       6
+      ]
+     }
+    }
+   },
+   {
+    "req": "GET /api/export/full",
+    "save": {
+     "cs": "change_log.0.change_set_uid"
+    }
+   },
+   {
+    "req": "GET /api/export/full",
+    "expect": {
+     "change_log": {
+      "$count": [
+       {
+        "change_set_uid": "${cs}"
+       },
+       7
+      ]
+     }
+    }
+   },
+   {
+    "req": "GET /api/interventions/${i}",
+    "expect": {
+     "occurred_utc": "2026-11-16T10:00:00Z",
+     "deployment_uid": null
+    }
+   }
+  ]
+ },
+ {
+  "id": "D.3-30",
+  "applies": "both",
+  "title": "Beginn eines Einsatzes einen Tag früher",
+  "fixture": "station332",
+  "steps": [
+   {
+    "req": "PATCH /api/deployments/${dep1}",
+    "body": {
+     "row_version": 1,
+     "start_utc": "2026-11-15T00:00:00Z"
+    },
+    "status": 200,
+    "expect": {
+     "values": {
+      "$count": [
+       {
+        "valid_from_utc": "2026-11-15T00:00:00Z",
+        "cancelled_utc": null
+       },
+       6
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "D.3-31",
+  "applies": "both",
+  "title": "Ende so korrigieren, dass ein späterer Wert außerhalb läge",
+  "fixture": "station332",
+  "steps": [
+   {
+    "req": "POST /api/site-values",
+    "body": {
+     "deployment_uid": "${dep1}",
+     "field_key": "wallbox",
+     "value": "yes",
+     "valid_from_utc": "2026-11-25T00:00:00Z"
+    },
+    "status": 201
+   },
+   {
+    "req": "PATCH /api/deployments/${dep1}",
+    "body": {
+     "row_version": 1,
+     "end_utc": "2026-11-24T23:59:59Z"
+    },
+    "status": 409,
+    "code": "site_value_outside_deployment"
+   },
+   {
+    "req": "GET /api/deployments/${dep1}",
+    "expect": {
+     "end_utc": "2026-11-30T23:59:59Z",
+     "row_version": 1
+    }
+   }
+  ]
+ },
+ {
+  "id": "D.3-32",
+  "applies": "both",
+  "title": "Ende so korrigieren, dass Eingriffe außerhalb liegen",
+  "fixture": "station332",
+  "steps": [
+   {
+    "req": "POST /api/interventions",
+    "body": {
+     "occurred_utc": "2026-11-28T10:00:00Z",
+     "switching": "on",
+     "description": "Wallbox eingeschaltet",
+     "category_name": "Wallbox"
+    },
+    "status": 201
+   },
+   {
+    "req": "PATCH /api/deployments/${dep1}",
+    "body": {
+     "row_version": 1,
+     "end_utc": "2026-11-27T23:59:59Z"
+    },
+    "status": 200
+   },
+   {
+    "req": "GET /api/export/interventions?from=2026-11-01&to=2026-11-30",
+    "expect": {
+     "interventions": [
+      {
+       "deployment_uid": null
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "D.3-33",
+  "applies": "both",
+  "title": "Einsatz mit aktiven Werten stornieren",
+  "fixture": "station332",
+  "steps": [
+   {
+    "req": "POST /api/deployments/${dep1}/cancel",
+    "body": {},
+    "status": 400,
+    "code": "validation_failed"
+   },
+   {
+    "req": "GET /api/deployments",
+    "expect": {
+     "$length": 1
+    }
+   },
+   {
+    "req": "POST /api/deployments/${dep1}/cancel",
+    "body": {
+     "with_values": true
+    },
+    "status": 200
+   },
+   {
+    "req": "GET /api/deployments",
+    "expect": []
+   },
+   {
+    "req": "GET /api/deployments?include_cancelled=1",
+    "expect": [
+     {
+      "values": {
+       "$count": [
+        {
+         "cancelled_utc": null
+        },
+        0
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "D.3-35",
+  "applies": "both",
+  "title": "Wert vor dem Beginn eines Einsatzes",
+  "fixture": "station332",
+  "steps": [
+   {
+    "req": "POST /api/site-values",
+    "body": {
+     "deployment_uid": "${dep1}",
+     "field_key": "wallbox",
+     "value": "yes",
+     "valid_from_utc": "2026-11-15T00:00:00Z"
+    },
+    "status": 409,
+    "code": "site_value_outside_deployment"
+   }
+  ]
+ },
+ {
+  "id": "D.3-36",
+  "applies": "both",
+  "title": "Geräteangaben ändern",
+  "fixture": "station332",
+  "steps": [
+   {
+    "req": "PUT /api/device",
+    "body": {
+     "enams_id": 332,
+     "device_name": "Franken 3",
+     "serial_number": "36",
+     "row_version": 1
+    },
+    "status": 200,
+    "expect": {
+     "row_version": 2
+    }
+   },
+   {
+    "req": "GET /api/export/full",
+    "expect": {
+     "change_log": {
+      "$count": [
+       {
+        "table_name": "device"
+       },
+       2
+      ]
+     }
+    }
+   },
+   {
+    "req": "PUT /api/device",
+    "body": {
+     "enams_id": 332,
+     "device_name": "Franken 4",
+     "serial_number": "36"
+    },
+    "status": 400,
+    "code": "validation_failed"
+   }
+  ]
+ },
+ {
+  "id": "D.3-37",
+  "applies": "both",
+  "title": "Export station entspricht enams_id",
+  "fixture": "station332",
+  "steps": [
+   {
+    "req": "GET /api/export/interventions?from=2026-11-01&to=2026-11-30",
+    "expect": {
+     "station": 332
+    }
+   },
+   {
+    "req": "GET /api/export/logbook?from=2026-11-01&to=2026-11-30",
+    "expect": {
+     "station": 332,
+     "device": {
+      "enams_id": 332
+     }
+    },
+    "schema": "logbook"
+   }
+  ]
+ },
+ {
+  "id": "D.3-38",
+  "applies": "both",
+  "title": "Wert mit falschem Typ",
+  "fixture": "station332",
+  "steps": [
+   {
+    "req": "POST /api/site-values",
+    "body": {
+     "deployment_uid": "${dep1}",
+     "field_key": "solar_plant",
+     "value": "vielleicht",
+     "valid_from_utc": "2026-11-20T00:00:00Z"
+    },
+    "status": 400,
+    "code": "validation_failed"
+   }
+  ]
+ },
+ {
+  "id": "D.3-39",
+  "applies": "both",
+  "title": "Wert ändern: Export mit Gültigkeitszeiträumen",
+  "fixture": "station332",
+  "steps": [
+   {
+    "req": "POST /api/site-values",
+    "body": {
+     "deployment_uid": "${dep1}",
+     "field_key": "solar_plant",
+     "value": "no",
+     "valid_from_utc": "2026-11-20T00:00:00Z"
+    },
+    "status": 201
+   },
+   {
+    "req": "GET /api/export/logbook?deployment_uid=${dep1}",
+    "schema": "logbook",
+    "expect": {
+     "deployment_uid": "${dep1}",
+     "deployments": [
+      {
+       "values": {
+        "$some": {
+         "field_key": "solar_plant",
+         "value": "yes",
+         "valid_from_utc": "2026-11-16T00:00:00Z",
+         "valid_to_utc": "2026-11-20T00:00:00Z"
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "req": "GET /api/export/logbook?deployment_uid=${dep1}",
+    "expect": {
+     "deployments": [
+      {
+       "values": {
+        "$some": {
+         "field_key": "solar_plant",
+         "value": "no",
+         "valid_from_utc": "2026-11-20T00:00:00Z",
+         "valid_to_utc": "2026-11-30T23:59:59Z"
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "req": "GET /api/export/logbook?from=2026-11-25&to=2026-11-26",
+    "expect": {
+     "deployments": [
+      {
+       "values": {
+        "$none": {
+         "field_key": "solar_plant",
+         "value": "yes"
+        }
+       }
+      }
+     ]
+    }
+   }
+  ]
+ }
+]

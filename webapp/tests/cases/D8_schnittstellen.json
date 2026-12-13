@@ -1,0 +1,281 @@
+[
+ {
+  "id": "D.8-01",
+  "applies": "both",
+  "title": "Erster Aufruf: keine Daten",
+  "steps": [
+   {
+    "req": "GET /api/device",
+    "expect": null
+   },
+   {
+    "req": "GET /api/deployments",
+    "expect": []
+   },
+   {
+    "req": "GET /api/categories",
+    "expect": []
+   },
+   {
+    "req": "GET /api/interventions",
+    "expect": []
+   },
+   {
+    "req": "GET /api/site-fields",
+    "expect": {
+     "$length": 6
+    }
+   },
+   {
+    "req": "GET /api/export/full",
+    "schema": "full",
+    "expect": {
+     "device": null,
+     "categories": [],
+     "interventions": [],
+     "change_log": []
+    }
+   }
+  ]
+ },
+ {
+  "id": "D.8-05",
+  "applies": "both",
+  "title": "Exporte erfüllen ihr Schema",
+  "fixture": "station332,three_in_dep1",
+  "steps": [
+   {
+    "req": "GET /api/export/interventions?from=2026-11-01&to=2026-12-31&include_cancelled=1&include_history=1",
+    "schema": "interventions",
+    "expect": {
+     "interventions": {
+      "$length": 5
+     }
+    }
+   },
+   {
+    "req": "GET /api/export/logbook?from=2026-11-01&to=2026-12-31",
+    "schema": "logbook"
+   },
+   {
+    "req": "GET /api/export/full",
+    "schema": "full"
+   }
+  ]
+ },
+ {
+  "id": "D.8-06",
+  "applies": "both",
+  "title": "CSV-Export",
+  "fixture": "station332,three_in_dep1",
+  "steps": [
+   {
+    "req": "GET /api/export/interventions?from=2026-11-01&to=2026-12-31&format=csv",
+    "expect": {
+     "$contains": "﻿uid;occurred_utc;uncertainty_min;switching;description;category;category_uid;recorded_utc;cancelled_utc;deployment_uid;central_transfer_allowed\r\n"
+    }
+   },
+   {
+    "req": "GET /api/export/interventions?from=2026-11-01&to=2026-12-31&format=csv",
+    "expect": {
+     "$contains": ";on;Wallbox eingeschaltet;Wallbox;"
+    }
+   },
+   {
+    "req": "GET /api/export/interventions?from=2026-11-01&to=2026-12-31&format=csv",
+    "expect": {
+     "$contains": ";${dep1};false\r\n"
+    }
+   }
+  ]
+ },
+ {
+  "id": "D.8-08",
+  "applies": "both",
+  "title": "Export der Eingriffe eines beendeten Einsatzes",
+  "fixture": "station332,three_in_dep1",
+  "steps": [
+   {
+    "req": "GET /api/export/interventions?deployment_uid=${dep1}",
+    "schema": "interventions",
+    "expect": {
+     "deployment_uid": "${dep1}",
+     "period": {
+      "from": "2026-11-16T00:00:00Z",
+      "to": "2026-11-30T23:59:59Z"
+     },
+     "interventions": [
+      {
+       "uid": "${i1}"
+      },
+      {
+       "uid": "${i3}"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "D.8-09",
+  "applies": "both",
+  "title": "Export eines laufenden Einsatzes",
+  "fixture": "station332",
+  "steps": [
+   {
+    "req": "POST /api/deployments",
+    "body": {
+     "start_utc": "2026-12-01T00:00:00Z",
+     "end_utc": null,
+     "location_name": "Hof",
+     "latitude_deg": "49,9",
+     "longitude_deg": "11,6",
+     "country": "DE",
+     "central_transfer_allowed": false,
+     "values": {
+      "classification": "residential",
+      "solar_plant": "yes",
+      "wallbox": null,
+      "heat_pump": null,
+      "battery_storage": null,
+      "powerline": "no"
+     }
+    },
+    "status": 201,
+    "save": {
+     "run": "uid"
+    }
+   },
+   {
+    "req": "GET /api/export/interventions?deployment_uid=${run}",
+    "schema": "interventions",
+    "expect": {
+     "created_utc": "2026-12-13T10:00:00Z",
+     "period": {
+      "to": "2026-12-13T10:00:00Z"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "D.8-10",
+  "applies": "both",
+  "title": "Export mit deployment_uid und from",
+  "fixture": "station332",
+  "steps": [
+   {
+    "req": "GET /api/export/interventions?deployment_uid=${dep1}&from=2026-11-01",
+    "status": 400,
+    "code": "validation_failed"
+   },
+   {
+    "req": "GET /api/export/logbook?deployment_uid=${dep1}&to=2026-11-01",
+    "status": 400,
+    "code": "validation_failed"
+   }
+  ]
+ },
+ {
+  "id": "D.8-11",
+  "applies": "both",
+  "title": "Export eines stornierten Einsatzes",
+  "fixture": "station332",
+  "steps": [
+   {
+    "req": "POST /api/deployments/${dep1}/cancel",
+    "body": {
+     "with_values": true
+    },
+    "status": 200
+   },
+   {
+    "req": "GET /api/export/interventions?deployment_uid=${dep1}",
+    "status": 409,
+    "code": "cancelled"
+   },
+   {
+    "req": "GET /api/export/interventions?deployment_uid=00000000-0000-4000-8000-000000000000",
+    "status": 404,
+    "code": "not_found"
+   }
+  ]
+ },
+ {
+  "id": "D.8-12",
+  "applies": "both",
+  "title": "Gerätebuch-Export eines Einsatzes",
+  "fixture": "station332",
+  "steps": [
+   {
+    "req": "POST /api/deployments",
+    "body": {
+     "start_utc": "2026-12-01T00:00:00Z",
+     "end_utc": null,
+     "location_name": "Hof",
+     "latitude_deg": "49,9",
+     "longitude_deg": "11,6",
+     "country": "DE",
+     "central_transfer_allowed": false,
+     "values": {
+      "classification": "residential",
+      "solar_plant": "yes",
+      "wallbox": null,
+      "heat_pump": null,
+      "battery_storage": null,
+      "powerline": "no"
+     }
+    },
+    "status": 201
+   },
+   {
+    "req": "GET /api/export/logbook?deployment_uid=${dep1}",
+    "schema": "logbook",
+    "expect": {
+     "deployments": [
+      {
+       "uid": "${dep1}",
+       "values": {
+        "$length": 6
+       }
+      }
+     ]
+    }
+   },
+   {
+    "req": "GET /api/export/logbook?from=2026-11-01&to=2026-12-31",
+    "expect": {
+     "deployments": {
+      "$length": 2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "D.8-13",
+  "applies": "both",
+  "title": "Export je Einsatz als CSV",
+  "fixture": "station332,three_in_dep1",
+  "steps": [
+   {
+    "req": "GET /api/export/interventions?deployment_uid=${dep1}&format=csv",
+    "expect": {
+     "$contains": "${i1}"
+    }
+   },
+   {
+    "req": "GET /api/export/interventions?deployment_uid=${dep1}&format=csv",
+    "expect": {
+     "$notContains": "${before}"
+    }
+   },
+   {
+    "req": "GET /api/export/interventions?deployment_uid=${dep1}&format=csv",
+    "expect": {
+     "$notContains": "${atend}"
+    }
+   }
+  ]
+ }
+]
