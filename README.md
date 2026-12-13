@@ -7,6 +7,16 @@ Web-App für Funkamateure, die eine Rauschmessstation **ENAMS 2.0** betreiben. S
 
 Gespeichert wird immer UTC; erfasst und angezeigt wird wahlweise in Ortszeit oder UTC. Die Exporte (`enams-interventions/1`, `enams-logbook/1`, `enams-full/1`) sind durch JSON-Schemata festgelegt und gehen in die Auswertung.
 
+## Hinweis
+
+Dies ist ein privates Projekt eines Funkamateurs. Es ist kein offizieller Bestandteil von ENAMS und wird vom [ENAMS-Projektteam](https://www.enams.de/index.php/de/das-team) weder entwickelt noch geprüft, freigegeben oder betreut.
+
+- Der Name ENAMS bezeichnet nur das Messsystem, für das die App gedacht ist.
+- Exportformate und die vorgesehene Übertragung an den zentralen ENAMS-Server sind Vorschläge dieses Projekts. Sie sind nicht mit dem ENAMS-Projektteam abgestimmt.
+- Die Farbgebung ist an den DARC e.V. angelehnt. Daraus folgt keine Verbindung zum DARC e.V.
+- Fragen und Fehlermeldungen zu dieser App bitte als [Issue](https://github.com/DA1EE/enams_log/issues) in diesem Repository, nicht an das ENAMS-Projektteam.
+- Die Nutzung erfolgt auf eigene Verantwortung und ohne Gewähr (siehe [Lizenz](LICENSE)).
+
 ## Stand
 
 | Teil | Stand |
