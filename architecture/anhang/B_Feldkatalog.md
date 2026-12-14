@@ -1,6 +1,6 @@
 # Anhang B: Feldkatalog
 
-Gehört zu [Architektur_WebApp_Eingriffsprotokoll.md](../Architektur_WebApp_Eingriffsprotokoll.md), Version 0.32. Erläuterungen zu den Feldern: Abschnitt 8.3.3.
+Gehört zu [Architektur_WebApp_Eingriffsprotokoll.md](../Architektur_WebApp_Eingriffsprotokoll.md), Version 0.33. Erläuterungen zu den Feldern: Abschnitt 8.3.3.
 
 Startinhalt von `site_fields.json`. Schlüssel und Werte sind englisch, `label` ist der deutsche Anzeigetext.
 

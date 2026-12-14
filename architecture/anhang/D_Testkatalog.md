@@ -1,6 +1,6 @@
 # Anhang D: Testkatalog der App
 
-Gehört zu [Architektur_WebApp_Eingriffsprotokoll.md](../Architektur_WebApp_Eingriffsprotokoll.md), Version 0.32. Grundsätze: Abschnitt 8.14.
+Gehört zu [Architektur_WebApp_Eingriffsprotokoll.md](../Architektur_WebApp_Eingriffsprotokoll.md), Version 0.33. Grundsätze: Abschnitt 8.14.
 
 Tests laufen gegen ein eigenes Testschema `enams_interventions_test` (lokale MariaDB, nie das Betriebsschema), ohne Netz. Die Startdaten der Station 332 sind Testdaten; die App wird ohne sie ausgeliefert. Tests mit „Browser“ laufen in einem Browser mit der Zeitzone `Europe/Berlin`.
 

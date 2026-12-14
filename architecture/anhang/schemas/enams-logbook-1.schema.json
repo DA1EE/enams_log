@@ -69,8 +69,8 @@
         "start_utc": {"$ref": "#/$defs/utc"},
         "end_utc": {"anyOf": [{"$ref": "#/$defs/utc"}, {"type": "null"}], "description": "null = laufend"},
         "location_name": {"type": "string", "minLength": 1},
-        "latitude_deg": {"type": "number", "minimum": -90, "maximum": 90, "description": "auf 0,1° gerundet, eine Nachkommastelle (multipleOf ist bei Gleitkommazahlen unzuverlässig)"},
-        "longitude_deg": {"type": "number", "minimum": -180, "maximum": 180, "description": "auf 0,1° gerundet, eine Nachkommastelle (multipleOf ist bei Gleitkommazahlen unzuverlässig)"},
+        "latitude_deg": {"type": "number", "minimum": -90, "maximum": 90, "description": "auf 0,1° gerundet, höchstens eine Nachkommastelle, ganze Grad ohne (multipleOf ist bei Gleitkommazahlen unzuverlässig)"},
+        "longitude_deg": {"type": "number", "minimum": -180, "maximum": 180, "description": "auf 0,1° gerundet, höchstens eine Nachkommastelle, ganze Grad ohne (multipleOf ist bei Gleitkommazahlen unzuverlässig)"},
         "country": {"type": "string", "pattern": "^[A-Z]{2}$"},
         "central_transfer_allowed": {"type": "boolean"},
         "values": {"type": "array", "items": {"$ref": "#/$defs/value"}}

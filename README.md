@@ -21,15 +21,15 @@ Dies ist ein privates Projekt eines Funkamateurs. Es ist kein offizieller Bestan
 
 | Teil | Stand |
 | --- | --- |
-| Architektur | Version 0.32 (arc42), [architecture/](architecture/) |
-| Browser-Version (Variante C) | Version 0.2.0, [webapp/](webapp/): installierbare Web-App, Daten nur im Browser (IndexedDB), offline nutzbar, auf iPhone und Chromium getestet |
+| Architektur | Version 0.33 (arc42), [architecture/](architecture/) |
+| Browser-Version (Variante C) | Version 0.2.1, [webapp/](webapp/): installierbare Web-App, Daten nur im Browser (IndexedDB), offline nutzbar, auf iPhone und Chromium getestet |
 | Pi-Version (Python, Flask, MariaDB) | noch nicht begonnen; nutzt dieselbe Oberfläche |
 
 ## Ordner
 
 | Ordner | Inhalt |
 | --- | --- |
-| [architecture/](architecture/) | [Architekturdokument](architecture/Architektur_WebApp_Eingriffsprotokoll.md) und Anhänge A–F: Datenbankschema, Feldkatalog, Schnittstellen, Testkatalog, Bestätigungsregel der Auswertung; [JSON-Schemata](architecture/anhang/schemas/) der Exportformate |
+| [architecture/](architecture/) | [Architekturdokument](architecture/Architektur_WebApp_Eingriffsprotokoll.md) und Anhänge A–G: Datenbankschema, Feldkatalog, Schnittstellen, Testkatalog, Bestätigungsregel der Auswertung, [Schnittstellenspezifikation der Exportdaten](architecture/anhang/G_Schnittstellenspezifikation_Exporte.md); [JSON-Schemata](architecture/anhang/schemas/) der Exportformate |
 | [webapp/](webapp/) | gemeinsame Oberfläche und Browser-Version; Aufbau, Tests und Auslieferung in [webapp/README.md](webapp/README.md) |
 
 ## Schnellstart

@@ -1,6 +1,6 @@
 # ENAMS-Eingriffsprotokoll und Gerätebuch – Architekturdokumentation
 
-Gliederung nach arc42 · Stand: 13.12.2026 · Entwurf, Version 0.32 · Änderungsverlauf am Ende des Dokuments
+Gliederung nach arc42 · Stand: 13.12.2026 · Entwurf, Version 0.33 · Änderungsverlauf am Ende des Dokuments
 
 **Kennzeichnung:** *(Entwurf)* = Vorschlag, nicht abgestimmt · *(prüfen)* = am Gerät zu prüfen (11.4) · OP-n = offener Punkt (11.3) · RI-n = Risiko (11.1) · TS-n = Lücke im Entwurf (11.2) · ADR-n = Entscheidung (9)
 
@@ -30,6 +30,7 @@ Anhänge (eigene Dateien):
 | [D – Testkatalog](anhang/D_Testkatalog.md) | Tests der App |
 | [E – Bestätigungsregel der Auswertung](anhang/E_Bestaetigungsregel_Auswertung.md) | wie die Auswertung Eingriffe mit Störbildern abgleicht |
 | [F – Zuordnung zur Gliederung bis 0.14](anhang/F_Zuordnung_Gliederung_0.14.md) | wo frühere Abschnitte jetzt stehen |
+| [G – Schnittstellenspezifikation der Exportdaten](anhang/G_Schnittstellenspezifikation_Exporte.md) | für die Entwickler der Auswertung: wie die Exporte zu lesen und zu verstehen sind |
 
 ---
 
@@ -130,6 +131,7 @@ Dieses Dokument ist ohne die folgenden Dokumente lesbar. Verweise wie „(AUFTRA
 - Lizenzen aller Abhängigkeiten kommen ins Lizenzregister des Projekts (AUFTRAG 7).
 - Versionsnummern nach den Versionsregeln des Auswerteprojekts (AUFTRAG 0, Regel 3; Inhalt nachzutragen, OP-30).
 - Kein DARC-Logo in der App, solange die Nutzung nicht geklärt ist (OP-9).
+- Die App ist ein **privates Projekt** und kein offizieller Bestandteil von ENAMS; das ENAMS-Projektteam hat sie weder entwickelt noch geprüft oder freigegeben. Das steht in der README des Repositorys und in der App unter „Mehr → Über diese App“ (Festlegung 13.12.2026).
 
 ### 2.3 Konventionen
 
@@ -191,6 +193,7 @@ Dieses Dokument ist ohne die folgenden Dokumente lesbar. Verweise wie „(AUFTRA
 - Die Auswertung greift **nie direkt** auf die MariaDB zu.
 - Stornierte Datensätze gehen nicht in die Auswertung ein.
 - Wie die Auswertung Eingriffe mit Störbildern abgleicht: Anhang E.
+- Wie die Auswertung die Exporte liest und versteht (Zeiträume, abgeleitete Felder, wiederholte Abrufe, Prüfungen beim Einlesen): Anhang G.
 
 ---
 
@@ -315,7 +318,7 @@ Browser (iPhone, Android, PC) – installierte Web-App, läuft offline
 | `site_fields.json`, `schemas/` | dieselben Dateien wie in der Pi-Version |
 | `tests/` | gemeinsame Testfälle als Daten und Läufer für die Browser-Version (8.14); wird nicht ausgeliefert |
 
-Umsetzung: Ordner `webapp/` des Projekts, Browser-Version 0.2.0 (13.12.2026); Aufbau, Tests und Auslieferung in `webapp/README.md`.
+Umsetzung: Ordner `webapp/` des Projekts, Browser-Version 0.2.1 (13.12.2026); Aufbau, Tests und Auslieferung in `webapp/README.md`.
 
 Es gibt **eine Oberfläche für alle Varianten** (Festlegung 13.12.2026, ADR-69). Sie spricht ihre Daten nur über `api.js` an. Welche API dahinter steht, sagt die Datei `variant.json`, die mit der Oberfläche ausgeliefert wird:
 
@@ -832,7 +835,7 @@ Navigation: **Erfassen · Eingriffe · Kategorien über Tage · Gerätebuch · M
 | **Eingriff** (Detail) | alle Felder, Zeiten in Ortszeit und UTC, Einsatz (abgeleitet) oder „außerhalb eines Einsatzes“; Änderungsprotokoll je Korrektur (Zeitpunkt, Feld, alt, neu). Korrigieren mit denselben Hinweisen wie beim Erfassen |
 | **Gerätebuch** | Oben Geräteangaben (ENAMS-ID, Gerätename, S/N) mit eigenem Knopf „Bearbeiten“. Darunter der laufende Einsatz mit Standort, Koordinaten, Land und aktuellem Stand aller Einsatzfelder; darunter frühere Einsätze als Tabelle wie in der Vorlage. Je Feld „Neuer Wert ab …“ und Verlauf. Ansicht „Stand am …“ für ein beliebiges Datum |
 | **Einsatz** | Anlegen (mit Startwerten aller Pflichtfelder; läuft noch ein Einsatz, steht oben ein Hinweis, und vor dem Speichern kommt die Rückfrage „Der Einsatz … läuft noch. Soll er zum … beendet werden?“ mit den Knöpfen „… beenden und neuen Einsatz anlegen“ und „Nicht beenden“; ändert sich danach „Von“, wird erneut gefragt), Korrigieren, Beenden (setzt Bis), Stornieren, „Eingriffe exportieren“ und „Gerätebuch dieses Einsatzes exportieren“ (6.8), „Eingriffe löschen …“ mit Anzahl und Rückfrage (6.13). Datumseingabe ohne Uhrzeit: Von = 00:00:00 UTC, Bis = 23:59:59 UTC des Tages (G6). Koordinaten mit Komma oder Punkt; Hinweis „wird auf 0,1° gerundet (etwa 10 km)“, nach dem Speichern nur der gerundete Wert sichtbar. Pflichtfrage „Übertragung an den zentralen ENAMS-Server erlaubt?“ ohne Vorauswahl, mit einem Satz, was übertragen würde. In der Liste der Einsätze ist die Freigabe als Spalte sichtbar |
-| **Mehr** | Status (App- und Schemaversion, Datenbank erreichbar, letzte Sicherung, NTP-Status, Zeitzone der Anzeige: Ortszeit mit Name der Zeitzone oder UTC); „Daten exportieren“ (Gesamtexport); „Daten übernehmen“ (nur bei leerer Datenbank, 8.12) |
+| **Mehr** | Status (App- und Schemaversion, Datenbank erreichbar, letzte Sicherung, NTP-Status, Zeitzone der Anzeige: Ortszeit mit Name der Zeitzone oder UTC); „Daten exportieren“ (Gesamtexport); „Daten übernehmen“ (nur bei leerer Datenbank, 8.12); „Über diese App“: Hinweis, dass die App ein privates Projekt und kein offizieller Bestandteil von ENAMS ist, mit Verweis auf das ENAMS-Projektteam und auf GitHub für Fragen (Festlegung 13.12.2026) |
 
 „Ortszeit“ in dieser Tabelle meint die Anzeigezone: Ortszeit oder, umgeschaltet, UTC; die zweite Angabe ist dann die Ortszeit (8.6, ADR-76).
 
@@ -931,7 +934,7 @@ Zusammenführen ist wiederholbar: Dieselbe Datei ein zweites Mal ergibt nur *gle
 
 ### 8.13 Versionierung und Schnittstellenvertrag
 
-- App-Version: Browser-Version 0.2.0 (13.12.2026; 0.1.0 erste Umsetzung, 0.2.0 Umschalter Ortszeit/UTC) *(Entwurf)*; die Nummer dieses Dokuments ist davon unabhängig. Versionsregeln des Auswerteprojekts (2.2). Version in jeder Seite (Fußzeile) und in allen Exporten.
+- App-Version: Browser-Version 0.2.1 (13.12.2026; 0.1.0 erste Umsetzung, 0.2.0 Umschalter Ortszeit/UTC, 0.2.1 Hinweis „Über diese App“) *(Entwurf)*; die Nummer dieses Dokuments ist davon unabhängig. Versionsregeln des Auswerteprojekts (2.2). Version in jeder Seite (Fußzeile) und in allen Exporten.
 - Schemaversion in `schema_version`, in allen Exporten als `schema_version`.
 - Exportformate tragen eine eigene Kennung `name/N` (`enams-interventions/1`, `enams-logbook/1`, `enams-full/1`). Mit den englischen Bezeichnern beginnen alle Formate neu bei 1.
 - **Vertrag** (Festlegung 13.12.2026), Einzelheiten in Anhang C:
@@ -1344,7 +1347,9 @@ Quelle „Berichtsglossar“: Glossar des Berichts der Auswertung, übernommen a
 
 Abschnittsnummern in den Einträgen bis 0.14 beziehen sich auf die damalige Gliederung (Anhang F).
 
-**0.32 (13.12.2026):** Test auf dem iPhone: über HTTPS dauerhafte Speicherung gewährt, ohne HTTPS „nicht unterstützt“; Exporte und Einlesen einer Datei funktionieren (P-10, P-11, 8.15); fehlende Schnittstelle gilt als nicht dauerhaft (6.14, 8.15); Spalte „Bezug“ bei P-9 bis P-11 ergänzt.
+**0.33 (13.12.2026):** Neuer Anhang G: Schnittstellenspezifikation der Exportdaten für die Auswertung, mit Beispielen aus der App 0.2.1 (3.3, Anhänge). Koordinaten im JSON mit höchstens einer Nachkommastelle, ganze Grad ohne (Anhang C.6).
+
+**0.32 (13.12.2026):** Test auf dem iPhone: über HTTPS dauerhafte Speicherung gewährt, ohne HTTPS „nicht unterstützt“; Exporte und Einlesen einer Datei funktionieren (P-10, P-11, 8.15); fehlende Schnittstelle gilt als nicht dauerhaft (6.14, 8.15); Spalte „Bezug“ bei P-9 bis P-11 ergänzt; Hinweis „privates Projekt, kein offizieller Bestandteil von ENAMS“ in README und unter „Mehr → Über diese App“ (2.2, 8.10.1); Browser-Version 0.2.1 (5.4, 8.13).
 
 **0.31 (13.12.2026):** Umschalter Ortszeit | UTC für Eingabe und Anzeige im Kopf jeder Seite (ADR-76, Festlegung 13.12.2026); Begriff Anzeigezone (8.6, 8.10, 12.1); R1, Lösungsstrategie, Baustein `time.js`, RI-12 ergänzt; Browser-Version 0.2.0 (8.13); Tests D.4.
 

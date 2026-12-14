@@ -198,6 +198,8 @@ dialog h2{margin-top:0}
 .band{background:var(--warn-weak); color:var(--ink); border-bottom:2px solid var(--warn); padding:10px 16px}
 .band .innen{max-width:880px; margin:0 auto; display:flex; gap:10px 16px; align-items:center; flex-wrap:wrap}
 .band ul{margin:0; padding:0 0 0 18px; flex:1 1 260px; font-weight:560}
+.ueber ul{margin:8px 0 0; padding-left:18px}
+.ueber li{margin:4px 0}
 .band .btn{min-height:44px}
 .utc{display:block; color:var(--muted); font-size:.8rem; font-weight:400}
 .eintrag .t .utc{font-size:.72rem}

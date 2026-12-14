@@ -1,6 +1,6 @@
 # Anhang C: Schnittstellen
 
-Gehört zu [Architektur_WebApp_Eingriffsprotokoll.md](../Architektur_WebApp_Eingriffsprotokoll.md), Version 0.32. Grundsätze: Abschnitt 8.13.
+Gehört zu [Architektur_WebApp_Eingriffsprotokoll.md](../Architektur_WebApp_Eingriffsprotokoll.md), Version 0.33. Grundsätze: Abschnitt 8.13. Wie die Auswertung die Exporte liest und versteht: Anhang G.
 
 ## C.1 Allgemeines
 
@@ -170,7 +170,7 @@ Verbindlich ist das JSON-Schema [schemas/enams-full-1.schema.json](schemas/enams
 - Formatkennung `name/N`: `N` steigt nur bei inkompatiblen Änderungen (Feld entfernt oder umbenannt, Typ oder Bedeutung geändert, neues Pflichtfeld).
 - Neue optionale Felder ändern `N` nicht. Empfänger müssen unbekannte Felder ignorieren; die Schemata erlauben deshalb zusätzliche Felder.
 - Die App liefert je Format genau eine Version. Die Auswertung prüft `format` und weist unbekannte Versionen mit klarer Meldung ab.
-- Zahlen: Koordinaten mit genau einer Nachkommastelle, Punkt als Dezimaltrenner. Wahrheitswerte als JSON `true`/`false`. Fehlende Werte als `null`, nie als leerer Text.
+- Zahlen: Koordinaten als JSON-Zahl mit höchstens einer Nachkommastelle, Punkt als Dezimaltrenner; ganze Grad ohne Nachkommastelle (`50` für 50,0°). Wahrheitswerte als JSON `true`/`false`. Fehlende Werte als `null`, nie als leerer Text.
 - Zeichensatz UTF-8.
 
 ## C.7 CSV-Format (nur Export Eingriffe)

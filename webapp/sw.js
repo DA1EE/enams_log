@@ -2,7 +2,7 @@
 // Daten gehen nie über das Netz; der Service Worker sieht nur Anfragen nach App-Dateien.
 // Bei jeder neuen Version VERSION erhöhen.
 
-const VERSION = 'enams-log-0.2.0';
+const VERSION = 'enams-log-0.2.1';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'variant.json', 'site_fields.json', 'css/app.css',
   'js/app.js', 'js/api.js', 'js/api-local.js', 'js/api-http.js', 'js/datasets.js', 'js/domain.js', 'js/export.js',

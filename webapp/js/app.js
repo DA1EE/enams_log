@@ -797,7 +797,19 @@ async function pageMehr() {
   <h2>Eingriffe nachtragen</h2>
   <div class="flaeche"><p>Liste von Eingriffen als JSON nachtragen (z. B. ein Export der Eingriffe oder eine Liste mit Zeitpunkt, Schaltung, Beschreibung und Kategorie). Alles oder nichts; schon vorhandene werden nicht doppelt angelegt.</p>
     <input class="datei" type="file" accept=".json,application/json" data-file="nachtragen" aria-label="JSON-Datei wählen">
-    <div id="n-ergebnis" class="ergebnis"></div></div>`;
+    <div id="n-ergebnis" class="ergebnis"></div></div>
+
+  <h2 id="ueber">Über diese App</h2>
+  <div class="flaeche ueber">
+    <p style="margin-top:0"><b>Privates Projekt.</b> Diese App ist kein offizieller Bestandteil von ENAMS. Das <a href="https://www.enams.de/index.php/de/das-team" target="_blank" rel="noopener noreferrer">ENAMS-Projektteam</a> hat sie weder entwickelt noch geprüft oder freigegeben und betreut sie nicht.</p>
+    <ul>
+      <li>Der Name ENAMS bezeichnet nur das Messsystem, für das die App gedacht ist.</li>
+      <li>Exportformate und die vorgesehene Übertragung an den zentralen ENAMS-Server sind Vorschläge dieses Projekts. Sie sind nicht mit dem ENAMS-Projektteam abgestimmt.</li>
+      <li>Die Farbgebung ist an den DARC e.V. angelehnt. Daraus folgt keine Verbindung zum DARC e.V.</li>
+      <li>Fragen und Fehlermeldungen bitte über <a href="https://github.com/DA1EE/enams_log/issues" target="_blank" rel="noopener noreferrer">GitHub</a>, nicht an das ENAMS-Projektteam.</li>
+      <li>Nutzung auf eigene Verantwortung und ohne Gewähr (MIT-Lizenz).</li>
+    </ul>
+  </div>`;
 }
 
 function datasetsSection() {
