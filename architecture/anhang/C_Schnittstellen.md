@@ -1,6 +1,6 @@
 # Anhang C: Schnittstellen
 
-Gehört zu [Architektur_WebApp_Eingriffsprotokoll.md](../Architektur_WebApp_Eingriffsprotokoll.md), Version 0.33. Grundsätze: Abschnitt 8.13. Wie die Auswertung die Exporte liest und versteht: Anhang G.
+Gehört zu [Architektur_WebApp_Eingriffsprotokoll.md](../Architektur_WebApp_Eingriffsprotokoll.md), Version 0.34. Grundsätze: Abschnitt 8.13. Wie die Auswertung die Exporte liest und versteht: Anhang G.
 
 ## C.1 Allgemeines
 
@@ -24,7 +24,6 @@ Gehört zu [Architektur_WebApp_Eingriffsprotokoll.md](../Architektur_WebApp_Eing
 | 404 | `not_found` | `uid` unbekannt |
 | 409 | `deployment_running` | neuer Einsatz bei laufendem, ohne `end_running` (G2a) |
 | 409 | `deployment_overlap` | Überschneidung mit einem anderen Einsatz (G2) |
-| 409 | `site_value_outside_deployment` | Wert außerhalb des Einsatzzeitraums (G5, G13) |
 | 409 | `uid_conflict` | `uid` existiert mit anderem Inhalt (R10) |
 | 409 | `version_conflict` | Datensatz inzwischen geändert (R11) |
 | 409 | `not_empty` | Übernahme in eine Datenbank, die schon Daten enthält |
@@ -58,14 +57,11 @@ Die Browser-Version (Variante C) bietet dieselben Operationen als lokale API mit
 | POST | `/api/interventions/{uid}/cancel` | stornieren, optional `reason` |
 | GET | `/api/export/interventions?from=&to=&format=json\|csv&include_cancelled=0&include_history=0` | Export für die Auswertung (C.3); statt `from`/`to` auch `deployment_uid=` für einen einzelnen Einsatz |
 | GET, PUT | `/api/device` | Geräteangaben lesen; anlegen (erstes `PUT`) oder ändern (mit `row_version`) |
-| GET, POST | `/api/deployments` | Liste (je Einsatz mit `intervention_count`: Anzahl der Eingriffe im Zeitraum, auch stornierte), anlegen. Läuft ein Einsatz, antwortet POST ohne `"end_running": true` mit 409 `deployment_running` und nennt den laufenden Einsatz; mit dem Feld wird er zum neuen Beginn beendet (G2a) |
-| GET | `/api/deployments/{uid}` | ein Einsatz mit Werten, `intervention_count` und Änderungsprotokoll (`changes`) |
-| PATCH | `/api/deployments/{uid}` | korrigieren, beenden; mit `row_version` (G13, G14) |
-| POST | `/api/deployments/{uid}/cancel` | stornieren, optional `reason`. Hat der Einsatz aktive Werte: ohne `"with_values": true` 400 (G9); mit dem Feld werden zuerst die Werte, dann der Einsatz storniert, in einer Transaktion (ADR-75) |
+| GET, POST | `/api/deployments` | Liste (je Einsatz mit `intervention_count`: Anzahl der Eingriffe im Zeitraum, auch stornierte), anlegen. Beim Anlegen sind alle Angaben zum Umfeld Pflicht, `null` = unbekannt (G3, Anhang B). Läuft ein Einsatz, antwortet POST ohne `"end_running": true` mit 409 `deployment_running` und nennt den laufenden Einsatz; mit dem Feld wird er zum neuen Beginn beendet (G2a) |
+| GET | `/api/deployments/{uid}` | ein Einsatz mit seinen Angaben, `intervention_count` und Änderungsprotokoll (`changes`) |
+| PATCH | `/api/deployments/{uid}` | korrigieren (auch das Umfeld), beenden; mit `row_version`; nur die genannten Felder ändern sich (G8, G14) |
+| POST | `/api/deployments/{uid}/cancel` | stornieren, optional `reason`; die Angaben bleiben am stornierten Einsatz (`with_values` bis 0.33, wird ignoriert) |
 | POST | `/api/deployments/{uid}/delete-interventions` | Eingriffe des Einsatzes endgültig löschen, auch bei laufendem Einsatz; Inhalt `{"expected_count": N}`; Antwort `{"deleted": N}`, beim zweiten Aufruf `{"deleted": 0}` (R13, 6.13) |
-| GET | `/api/site-fields` | Feldkatalog |
-| POST | `/api/site-values` | neuen Wert ab Zeitpunkt erfassen; `uid` optional |
-| POST | `/api/site-values/{uid}/cancel` | Wert stornieren |
 | GET | `/api/export/logbook?from=&to=` | Gerätebuch-Export für die Auswertung (C.4); statt `from`/`to` auch `deployment_uid=` für einen einzelnen Einsatz |
 | GET | `/api/export/full` | Gesamtexport (C.5) |
 | POST | `/api/import/full` | Gesamtexport in eine leere Datenbank übernehmen; alles oder nichts |
@@ -79,8 +75,8 @@ Verbindlich ist das JSON-Schema [schemas/enams-interventions-1.schema.json](sche
 {
   "format": "enams-interventions/1",
   "station": 332,
-  "app_version": "0.16.0",
-  "schema_version": 1,
+  "app_version": "0.3.0",
+  "schema_version": 2,
   "created_utc": "2026-12-08T19:10:00Z",
   "period": {"from": "2026-11-23T00:00:00Z", "to": "2026-11-30T00:00:00Z"},
   "interventions": [
@@ -106,7 +102,7 @@ Verbindlich ist das JSON-Schema [schemas/enams-interventions-1.schema.json](sche
 - Mit `include_history=1` hat jeder Eingriff zusätzlich `changes`: Liste mit `change_set_uid`, `field_name`, `old_value`, `new_value`, `changed_utc`.
 - Mit `include_cancelled=1` enthält der Export auch stornierte Eingriffe (`cancelled_utc` gesetzt).
 - Den Zeitraum um die größte Toleranz der Auswertung erweitert abfragen, damit Eingriffe kurz vor Beginn nicht fehlen.
-- **Export je Einsatz** (`deployment_uid=`, beide Exporte): `from`/`to` und `deployment_uid` zusammen → 400 `validation_failed`; unbekannter Einsatz → 404; stornierter Einsatz → 409 `cancelled`. `period` ist der Zeitraum des Einsatzes, bei laufendem Einsatz bis `created_utc`. Der Eingriffs-Export enthält genau die Eingriffe mit diesem `deployment_uid`; der Gerätebuch-Export nur diesen Einsatz mit seinen Werten. Beide tragen oben zusätzlich `"deployment_uid"`; ohne Einschränkung fehlt das Feld oder ist `null`. Das ist ein neues optionales Feld; die Formatkennung bleibt `/1` (C.6).
+- **Export je Einsatz** (`deployment_uid=`, beide Exporte): `from`/`to` und `deployment_uid` zusammen → 400 `validation_failed`; unbekannter Einsatz → 404; stornierter Einsatz → 409 `cancelled`. `period` ist der Zeitraum des Einsatzes, bei laufendem Einsatz bis `created_utc`. Der Eingriffs-Export enthält genau die Eingriffe mit diesem `deployment_uid`; der Gerätebuch-Export nur diesen Einsatz mit seinen Angaben. Beide tragen oben zusätzlich `"deployment_uid"`; ohne Einschränkung fehlt das Feld oder ist `null`. Das ist ein neues optionales Feld; die Formatkennung bleibt `/1` (C.6).
 
 ## C.4 Export Gerätebuch (`enams-logbook/1`)
 
@@ -116,19 +112,11 @@ Verbindlich ist das JSON-Schema [schemas/enams-logbook-1.schema.json](schemas/en
 {
   "format": "enams-logbook/1",
   "station": 332,
-  "app_version": "0.16.0",
-  "schema_version": 1,
+  "app_version": "0.3.0",
+  "schema_version": 2,
   "created_utc": "2026-12-08T19:10:00Z",
   "period": {"from": "2026-11-23T00:00:00Z", "to": "2026-11-30T00:00:00Z"},
   "device": {"enams_id": 332, "device_name": "Franken 2", "serial_number": "35"},
-  "site_fields": [
-    {"field_key": "classification",  "label": "Einordnung",               "value_type": "choice"},
-    {"field_key": "solar_plant",     "label": "Solaranlage",              "value_type": "yes_no"},
-    {"field_key": "wallbox",         "label": "Wallbox",                  "value_type": "yes_no"},
-    {"field_key": "heat_pump",       "label": "Wärmepumpe",               "value_type": "yes_no"},
-    {"field_key": "battery_storage", "label": "Batteriespeicher",         "value_type": "yes_no"},
-    {"field_key": "powerline",       "label": "Powerline-Adapter (dLAN)", "value_type": "yes_no"}
-  ],
   "deployments": [
     {
       "uid": "7d1e5c3a-2b4f-4a6e-9c8d-0f1e2d3c4b5a",
@@ -139,18 +127,20 @@ Verbindlich ist das JSON-Schema [schemas/enams-logbook-1.schema.json](schemas/en
       "longitude_deg": 11.6,
       "country": "DE",
       "central_transfer_allowed": false,
-      "values": [
-        {"uid": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d", "field_key": "classification", "value": "residential", "valid_from_utc": "2026-11-16T00:00:00Z", "valid_to_utc": null},
-        {"uid": "b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e", "field_key": "solar_plant",    "value": "yes",         "valid_from_utc": "2026-11-16T00:00:00Z", "valid_to_utc": null},
-        {"uid": "c3d4e5f6-a7b8-4c9d-8e1f-2a3b4c5d6e7f", "field_key": "wallbox",        "value": null,          "valid_from_utc": "2026-11-16T00:00:00Z", "valid_to_utc": null}
-      ]
+      "classification": "residential",
+      "solar_plant": "yes",
+      "wallbox": null,
+      "heat_pump": null,
+      "battery_storage": null,
+      "powerline": "no"
     }
   ]
 }
 ```
 
-- `value: null` bedeutet „unbekannt“; `yes_no` als `yes`/`no`.
-- Enthalten sind alle aktiven Einsätze und Werte, deren Gültigkeit den Zeitraum berührt; `valid_to_utc` ist der Beginn des Nachfolgewerts bzw. das Ende des Einsatzes.
+- Die Angaben zum Umfeld (`classification` bis `powerline`, Anhang B) gelten für den ganzen Einsatz; `null` bedeutet „unbekannt“, sonst `yes`/`no` bzw. `rural`/`residential`/`city`.
+- Enthalten sind alle aktiven Einsätze, deren Zeitraum den abgefragten Zeitraum berührt.
+- Bis 0.33 (App 0.2.1) stand das Umfeld als `values` mit `valid_from_utc`/`valid_to_utc` am Einsatz, dazu oben `site_fields`; beides entfällt (ADR-77, C.6).
 - Koordinaten sind bereits bei der Eingabe auf 0,1° gerundet; genauere Werte gibt es weder in der Datenbank noch im Export.
 - `central_transfer_allowed` gibt die Freigabe je Einsatz weiter. Die lokale Auswertung darf alle Einsätze verwenden; jede Komponente, die Daten an den zentralen Server sendet, muss Einsätze mit `false` und die Eingriffe mit `central_transfer_allowed = false` auslassen (Abschnitt 8.9).
 - `country` steuert in der Auswertung die Wahl der Wetterquelle (Bright Sky nur für DE).
@@ -159,16 +149,17 @@ Verbindlich ist das JSON-Schema [schemas/enams-logbook-1.schema.json](schemas/en
 
 Verbindlich ist das JSON-Schema [schemas/enams-full-1.schema.json](schemas/enams-full-1.schema.json).
 
-- Enthält jede Tabelle vollständig, mit stornierten Datensätzen, Änderungsprotokoll und `row_version`: `device` (Objekt oder `null`), `site_fields`, `categories`, `deployments`, `site_values`, `interventions`, `change_log`. Feldnamen wie die Spalten in Anhang A.
-- Übernahme (`POST /api/import/full`) nur in eine leere Datenbank, alles oder nichts, in der Reihenfolge `device`, `site_fields`, `categories`, `deployments`, `site_values`, `interventions`, `change_log`. Die Trigger bleiben aktiv; stornierte Einsätze und Werte sind von ihren Prüfungen ausgenommen (Anhang A.4).
-- Feldkatalog: Felder aus dem Export, die der aktuelle Katalog nicht kennt, werden als inaktiv angelegt; Felder des Katalogs haben Vorrang bei `label`, `options` und `sort_order`.
+- Enthält jede Tabelle vollständig, mit stornierten Datensätzen, Änderungsprotokoll und `row_version`: `device` (Objekt oder `null`), `categories`, `deployments` (mit den Angaben zum Umfeld), `interventions`, `change_log`. Feldnamen wie die Spalten in Anhang A.
+- Übernahme (`POST /api/import/full`) nur in eine leere Datenbank, alles oder nichts, in der Reihenfolge `device`, `categories`, `deployments`, `interventions`, `change_log`. Die Trigger bleiben aktiv; stornierte Einsätze sind von ihren Prüfungen ausgenommen (Anhang A.4). Antwort `{"imported": {"device", "categories", "deployments", "interventions", "change_log"}}`.
 - Abweichende `schema_version`: Übernahme nur, wenn die App diese Version lesen kann; sonst 400 mit Grund.
+- **Ältere Datei** (`schema_version` 1, mit `site_fields` und `site_values`): wird vor der Prüfung gegen das Schema umgewandelt (Architektur 8.12): je Einsatz und Angabe der früheste aktive Wert, sonst `null`; Zeilen in `change_log` mit `table_name` `site_value` entfallen. Die Antworten auf Übernahme und Zusammenführen (beide Schritte) tragen dann `"legacy_values_dropped": n`, die Zahl der späteren Werte, die weggefallen sind.
 
 ## C.6 Vertrag und Kompatibilität
 
 - Die JSON-Schemata in [schemas/](schemas/) (Draft 2020-12) sind verbindlich; die Beispiele hier sind es nicht.
 - Formatkennung `name/N`: `N` steigt nur bei inkompatiblen Änderungen (Feld entfernt oder umbenannt, Typ oder Bedeutung geändert, neues Pflichtfeld).
 - Neue optionale Felder ändern `N` nicht. Empfänger müssen unbekannte Felder ignorieren; die Schemata erlauben deshalb zusätzliche Felder.
+- **Ausnahme 14.12.2026 (ADR-77):** `enams-logbook/1` und `enams-full/1` wurden mit dem Wegfall des Verlaufs inkompatibel geändert, ohne `N` zu erhöhen; die Formate waren erst seit App 0.2.1 festgelegt und noch von keiner Auswertung gelesen. Unterscheidbar sind die Fassungen über `schema_version` (1 alt, 2 neu).
 - Die App liefert je Format genau eine Version. Die Auswertung prüft `format` und weist unbekannte Versionen mit klarer Meldung ab.
 - Zahlen: Koordinaten als JSON-Zahl mit höchstens einer Nachkommastelle, Punkt als Dezimaltrenner; ganze Grad ohne Nachkommastelle (`50` für 50,0°). Wahrheitswerte als JSON `true`/`false`. Fehlende Werte als `null`, nie als leerer Text.
 - Zeichensatz UTF-8.
@@ -223,7 +214,7 @@ Antwort (nichts gespeichert):
 - `deleted_here`: Eingriffe der Datei, die hier gelöscht wurden (Zeile `deleted`); sie werden übersprungen.
 - Zweiter Aufruf mit derselben Datei und denselben Angaben: nur `skipped_same`.
 - `different` nennt je Datensatz `table`, `uid` und die abweichenden `fields`; abweichende Geräteangaben tragen `"recreatable": false` (G1, nicht neu anlegbar).
-- `rejected[].code`: `deployment_overlap`, `site_value_outside_deployment`, `validation_failed` oder `parent_rejected` (gehört zu einem Datensatz, der nicht übernommen wurde).
+- `rejected[].code`: `deployment_overlap`, `validation_failed` oder `parent_rejected` (gehört zu einem Datensatz, der nicht übernommen wurde).
 - Die Antwort auf `apply` enthält zusätzlich `counts` (wie beim Prüfen) und `changes_inserted` (übernommene Zeilen aus `change_log`).
 
 ## C.9 Lokale Endpunkte der Browser-Version

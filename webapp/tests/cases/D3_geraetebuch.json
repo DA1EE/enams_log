@@ -15,14 +15,12 @@
      "longitude_deg": "11,6",
      "country": "DE",
      "central_transfer_allowed": false,
-     "values": {
-      "classification": "residential",
-      "solar_plant": "yes",
-      "wallbox": null,
-      "heat_pump": null,
-      "battery_storage": null,
-      "powerline": "no"
-     }
+     "classification": "residential",
+     "solar_plant": "yes",
+     "wallbox": null,
+     "heat_pump": null,
+     "battery_storage": null,
+     "powerline": "no"
     },
     "status": 201,
     "save": {
@@ -39,14 +37,12 @@
      "longitude_deg": "11,6",
      "country": "DE",
      "central_transfer_allowed": false,
-     "values": {
-      "classification": "residential",
-      "solar_plant": "yes",
-      "wallbox": null,
-      "heat_pump": null,
-      "battery_storage": null,
-      "powerline": "no"
-     }
+     "classification": "residential",
+     "solar_plant": "yes",
+     "wallbox": null,
+     "heat_pump": null,
+     "battery_storage": null,
+     "powerline": "no"
     },
     "status": 409,
     "code": "deployment_running",
@@ -72,15 +68,13 @@
      "longitude_deg": "11,6",
      "country": "DE",
      "central_transfer_allowed": false,
-     "values": {
-      "classification": "residential",
-      "solar_plant": "yes",
-      "wallbox": null,
-      "heat_pump": null,
-      "battery_storage": null,
-      "powerline": "no"
-     },
-     "end_running": true
+     "end_running": true,
+     "classification": "residential",
+     "solar_plant": "yes",
+     "wallbox": null,
+     "heat_pump": null,
+     "battery_storage": null,
+     "powerline": "no"
     },
     "status": 201
    },
@@ -115,14 +109,12 @@
      "longitude_deg": "11,6",
      "country": "DE",
      "central_transfer_allowed": false,
-     "values": {
-      "classification": "residential",
-      "solar_plant": "yes",
-      "wallbox": null,
-      "heat_pump": null,
-      "battery_storage": null,
-      "powerline": "no"
-     }
+     "classification": "residential",
+     "solar_plant": "yes",
+     "wallbox": null,
+     "heat_pump": null,
+     "battery_storage": null,
+     "powerline": "no"
     },
     "status": 201
    },
@@ -136,15 +128,13 @@
      "longitude_deg": "11,6",
      "country": "DE",
      "central_transfer_allowed": false,
-     "values": {
-      "classification": "residential",
-      "solar_plant": "yes",
-      "wallbox": null,
-      "heat_pump": null,
-      "battery_storage": null,
-      "powerline": "no"
-     },
-     "end_running": true
+     "end_running": true,
+     "classification": "residential",
+     "solar_plant": "yes",
+     "wallbox": null,
+     "heat_pump": null,
+     "battery_storage": null,
+     "powerline": "no"
     },
     "status": 409,
     "code": "deployment_overlap"
@@ -159,15 +149,13 @@
      "longitude_deg": "11,6",
      "country": "DE",
      "central_transfer_allowed": false,
-     "values": {
-      "classification": "residential",
-      "solar_plant": "yes",
-      "wallbox": null,
-      "heat_pump": null,
-      "battery_storage": null,
-      "powerline": "no"
-     },
-     "end_running": true
+     "end_running": true,
+     "classification": "residential",
+     "solar_plant": "yes",
+     "wallbox": null,
+     "heat_pump": null,
+     "battery_storage": null,
+     "powerline": "no"
     },
     "status": 409,
     "code": "deployment_overlap"
@@ -177,70 +165,43 @@
  {
   "id": "D.3-03",
   "applies": "both",
-  "title": "Laufender Einsatz hat Wert nach dem neuen Beginn",
+  "title": "Umfeldangabe korrigieren: Protokoll und Export",
   "fixture": "station332",
   "steps": [
    {
-    "req": "POST /api/deployments",
+    "req": "PATCH /api/deployments/${dep1}",
     "body": {
-     "start_utc": "2026-12-01T00:00:00Z",
-     "end_utc": null,
-     "location_name": "Bamberg",
-     "latitude_deg": "49,9",
-     "longitude_deg": "11,6",
-     "country": "DE",
-     "central_transfer_allowed": false,
-     "values": {
-      "classification": "residential",
-      "solar_plant": "yes",
-      "wallbox": null,
-      "heat_pump": null,
-      "battery_storage": null,
-      "powerline": "no"
-     }
+     "row_version": 1,
+     "wallbox": "yes"
     },
-    "status": 201,
-    "save": {
-     "run": "uid"
+    "status": 200,
+    "expect": {
+     "wallbox": "yes",
+     "solar_plant": "yes",
+     "row_version": 2
     }
    },
    {
-    "req": "POST /api/site-values",
-    "body": {
-     "deployment_uid": "${run}",
-     "field_key": "wallbox",
-     "value": "yes",
-     "valid_from_utc": "2026-12-08T00:00:00Z"
-    },
-    "status": 201
-   },
-   {
-    "req": "POST /api/deployments",
-    "body": {
-     "start_utc": "2026-12-05T00:00:00Z",
-     "end_utc": null,
-     "location_name": "Hof",
-     "latitude_deg": "49,9",
-     "longitude_deg": "11,6",
-     "country": "DE",
-     "central_transfer_allowed": false,
-     "values": {
-      "classification": "residential",
-      "solar_plant": "yes",
-      "wallbox": null,
-      "heat_pump": null,
-      "battery_storage": null,
-      "powerline": "no"
-     },
-     "end_running": true
-    },
-    "status": 409,
-    "code": "site_value_outside_deployment"
-   },
-   {
-    "req": "GET /api/deployments/${run}",
+    "req": "GET /api/deployments/${dep1}",
     "expect": {
-     "end_utc": null
+     "changes": [
+      {
+       "field_name": "wallbox",
+       "old_value": null,
+       "new_value": "yes"
+      }
+     ]
+    }
+   },
+   {
+    "req": "GET /api/export/logbook?deployment_uid=${dep1}",
+    "schema": "logbook",
+    "expect": {
+     "deployments": [
+      {
+       "wallbox": "yes"
+      }
+     ]
     }
    }
   ]
@@ -261,14 +222,12 @@
      "longitude_deg": "11,6",
      "country": "DE",
      "central_transfer_allowed": false,
-     "values": {
-      "classification": "residential",
-      "solar_plant": "yes",
-      "wallbox": null,
-      "heat_pump": null,
-      "battery_storage": null,
-      "powerline": "no"
-     }
+     "classification": "residential",
+     "solar_plant": "yes",
+     "wallbox": null,
+     "heat_pump": null,
+     "battery_storage": null,
+     "powerline": "no"
     },
     "status": 409,
     "code": "deployment_overlap",
@@ -296,14 +255,12 @@
      "longitude_deg": "11,6",
      "country": "DE",
      "central_transfer_allowed": false,
-     "values": {
-      "classification": "residential",
-      "solar_plant": "yes",
-      "wallbox": null,
-      "heat_pump": null,
-      "battery_storage": null,
-      "powerline": "no"
-     }
+     "classification": "residential",
+     "solar_plant": "yes",
+     "wallbox": null,
+     "heat_pump": null,
+     "battery_storage": null,
+     "powerline": "no"
     }
    },
    {
@@ -311,7 +268,7 @@
     "from": "b",
     "edit": [
      {
-      "path": "values.solar_plant",
+      "path": "solar_plant",
       "value": "$delete"
      }
     ]
@@ -332,7 +289,7 @@
     "from": "b",
     "edit": [
      {
-      "path": "values.solar_plant",
+      "path": "solar_plant",
       "value": null
      }
     ]
@@ -342,13 +299,8 @@
     "body": "${b}",
     "status": 201,
     "expect": {
-     "values": {
-      "$some": {
-       "field_key": "solar_plant",
-       "field_value": null,
-       "valid_from_utc": "2026-12-01T00:00:00Z"
-      }
-     }
+     "solar_plant": null,
+     "classification": "residential"
     }
    }
   ]
@@ -369,14 +321,12 @@
      "longitude_deg": "11,6",
      "country": "DE",
      "central_transfer_allowed": false,
-     "values": {
-      "classification": "residential",
-      "solar_plant": "yes",
-      "wallbox": null,
-      "heat_pump": null,
-      "battery_storage": null,
-      "powerline": "no"
-     }
+     "classification": "residential",
+     "solar_plant": "yes",
+     "wallbox": null,
+     "heat_pump": null,
+     "battery_storage": null,
+     "powerline": "no"
     },
     "status": 201
    }
@@ -415,14 +365,12 @@
      "longitude_deg": "11,6",
      "country": "DEU",
      "central_transfer_allowed": false,
-     "values": {
-      "classification": "residential",
-      "solar_plant": "yes",
-      "wallbox": null,
-      "heat_pump": null,
-      "battery_storage": null,
-      "powerline": "no"
-     }
+     "classification": "residential",
+     "solar_plant": "yes",
+     "wallbox": null,
+     "heat_pump": null,
+     "battery_storage": null,
+     "powerline": "no"
     },
     "status": 400,
     "code": "validation_failed"
@@ -437,14 +385,12 @@
      "longitude_deg": "11,6",
      "country": "de",
      "central_transfer_allowed": false,
-     "values": {
-      "classification": "residential",
-      "solar_plant": "yes",
-      "wallbox": null,
-      "heat_pump": null,
-      "battery_storage": null,
-      "powerline": "no"
-     }
+     "classification": "residential",
+     "solar_plant": "yes",
+     "wallbox": null,
+     "heat_pump": null,
+     "battery_storage": null,
+     "powerline": "no"
     },
     "status": 201,
     "expect": {
@@ -513,14 +459,12 @@
      "longitude_deg": "8,456",
      "country": "DE",
      "central_transfer_allowed": false,
-     "values": {
-      "classification": "residential",
-      "solar_plant": "yes",
-      "wallbox": null,
-      "heat_pump": null,
-      "battery_storage": null,
-      "powerline": "no"
-     }
+     "classification": "residential",
+     "solar_plant": "yes",
+     "wallbox": null,
+     "heat_pump": null,
+     "battery_storage": null,
+     "powerline": "no"
     },
     "status": 201,
     "expect": {
@@ -593,14 +537,12 @@
      "longitude_deg": "11,55",
      "country": "DE",
      "central_transfer_allowed": false,
-     "values": {
-      "classification": "residential",
-      "solar_plant": "yes",
-      "wallbox": null,
-      "heat_pump": null,
-      "battery_storage": null,
-      "powerline": "no"
-     }
+     "classification": "residential",
+     "solar_plant": "yes",
+     "wallbox": null,
+     "heat_pump": null,
+     "battery_storage": null,
+     "powerline": "no"
     },
     "status": 201,
     "expect": {
@@ -617,14 +559,12 @@
      "longitude_deg": "-11,55",
      "country": "DE",
      "central_transfer_allowed": false,
-     "values": {
-      "classification": "residential",
-      "solar_plant": "yes",
-      "wallbox": null,
-      "heat_pump": null,
-      "battery_storage": null,
-      "powerline": "no"
-     }
+     "classification": "residential",
+     "solar_plant": "yes",
+     "wallbox": null,
+     "heat_pump": null,
+     "battery_storage": null,
+     "powerline": "no"
     },
     "status": 201,
     "expect": {
@@ -641,14 +581,12 @@
      "longitude_deg": "0,04",
      "country": "DE",
      "central_transfer_allowed": false,
-     "values": {
-      "classification": "residential",
-      "solar_plant": "yes",
-      "wallbox": null,
-      "heat_pump": null,
-      "battery_storage": null,
-      "powerline": "no"
-     }
+     "classification": "residential",
+     "solar_plant": "yes",
+     "wallbox": null,
+     "heat_pump": null,
+     "battery_storage": null,
+     "powerline": "no"
     },
     "status": 201,
     "expect": {
@@ -665,14 +603,12 @@
      "longitude_deg": "11,6",
      "country": "DE",
      "central_transfer_allowed": false,
-     "values": {
-      "classification": "residential",
-      "solar_plant": "yes",
-      "wallbox": null,
-      "heat_pump": null,
-      "battery_storage": null,
-      "powerline": "no"
-     }
+     "classification": "residential",
+     "solar_plant": "yes",
+     "wallbox": null,
+     "heat_pump": null,
+     "battery_storage": null,
+     "powerline": "no"
     },
     "status": 201,
     "expect": {
@@ -689,14 +625,12 @@
      "longitude_deg": "11,6",
      "country": "DE",
      "central_transfer_allowed": false,
-     "values": {
-      "classification": "residential",
-      "solar_plant": "yes",
-      "wallbox": null,
-      "heat_pump": null,
-      "battery_storage": null,
-      "powerline": "no"
-     }
+     "classification": "residential",
+     "solar_plant": "yes",
+     "wallbox": null,
+     "heat_pump": null,
+     "battery_storage": null,
+     "powerline": "no"
     },
     "status": 400,
     "code": "validation_failed",
@@ -911,12 +845,13 @@
      "categories": {
       "$length": 1
      },
-     "site_values": {
-      "$length": 6
-     },
-     "deployments": {
-      "$length": 1
-     }
+     "deployments": [
+      {
+       "uid": "${dep1}",
+       "classification": "residential",
+       "solar_plant": "yes"
+      }
+     ]
     }
    },
    {
@@ -1038,14 +973,12 @@
      "longitude_deg": "11,6",
      "country": "DE",
      "central_transfer_allowed": false,
-     "values": {
-      "classification": "residential",
-      "solar_plant": "yes",
-      "wallbox": null,
-      "heat_pump": null,
-      "battery_storage": null,
-      "powerline": "no"
-     }
+     "classification": "residential",
+     "solar_plant": "yes",
+     "wallbox": null,
+     "heat_pump": null,
+     "battery_storage": null,
+     "powerline": "no"
     },
     "status": 201,
     "save": {
@@ -1112,8 +1045,7 @@
    {
     "req": "POST /api/deployments/${dep1}/cancel",
     "body": {
-     "reason": "falsch",
-     "with_values": true
+     "reason": "falsch"
     },
     "status": 200
    },
@@ -1195,29 +1127,22 @@
     },
     "status": 200,
     "expect": {
-     "values": {
-      "$count": [
-       {
-        "valid_from_utc": "2026-11-17T00:00:00Z",
-        "cancelled_utc": null
-       },
-       6
-      ]
-     }
+     "start_utc": "2026-11-17T00:00:00Z",
+     "classification": "residential",
+     "solar_plant": "yes",
+     "powerline": "no"
     }
    },
    {
     "req": "GET /api/deployments/${dep1}",
     "expect": {
-     "values": {
-      "$count": [
-       {
-        "valid_from_utc": "2026-11-16T00:00:00Z",
-        "cancelled_utc": "2026-12-13T10:00:00Z"
-       },
-       6
-      ]
-     }
+     "changes": [
+      {
+       "field_name": "start_utc",
+       "old_value": "2026-11-16T00:00:00Z",
+       "new_value": "2026-11-17T00:00:00Z"
+      }
+     ]
     }
    },
    {
@@ -1234,7 +1159,7 @@
        {
         "change_set_uid": "${cs}"
        },
-       7
+       1
       ]
      }
     }
@@ -1262,15 +1187,9 @@
     },
     "status": 200,
     "expect": {
-     "values": {
-      "$count": [
-       {
-        "valid_from_utc": "2026-11-15T00:00:00Z",
-        "cancelled_utc": null
-       },
-       6
-      ]
-     }
+     "start_utc": "2026-11-15T00:00:00Z",
+     "classification": "residential",
+     "solar_plant": "yes"
     }
    }
   ]
@@ -1278,33 +1197,45 @@
  {
   "id": "D.3-31",
   "applies": "both",
-  "title": "Ende so korrigieren, dass ein späterer Wert außerhalb läge",
+  "title": "Korrektur ohne Umfeldangaben lässt sie unverändert; Korrektur auf „unbekannt“",
   "fixture": "station332",
   "steps": [
-   {
-    "req": "POST /api/site-values",
-    "body": {
-     "deployment_uid": "${dep1}",
-     "field_key": "wallbox",
-     "value": "yes",
-     "valid_from_utc": "2026-11-25T00:00:00Z"
-    },
-    "status": 201
-   },
    {
     "req": "PATCH /api/deployments/${dep1}",
     "body": {
      "row_version": 1,
-     "end_utc": "2026-11-24T23:59:59Z"
+     "location_name": "Bayreuth-Süd"
     },
-    "status": 409,
-    "code": "site_value_outside_deployment"
+    "status": 200,
+    "expect": {
+     "location_name": "Bayreuth-Süd",
+     "solar_plant": "yes",
+     "powerline": "no",
+     "row_version": 2
+    }
+   },
+   {
+    "req": "PATCH /api/deployments/${dep1}",
+    "body": {
+     "row_version": 2,
+     "solar_plant": null
+    },
+    "status": 200,
+    "expect": {
+     "solar_plant": null,
+     "row_version": 3
+    }
    },
    {
     "req": "GET /api/deployments/${dep1}",
     "expect": {
-     "end_utc": "2026-11-30T23:59:59Z",
-     "row_version": 1
+     "changes": {
+      "$some": {
+       "field_name": "solar_plant",
+       "old_value": "yes",
+       "new_value": null
+      }
+     }
     }
    }
   ]
@@ -1348,26 +1279,12 @@
  {
   "id": "D.3-33",
   "applies": "both",
-  "title": "Einsatz mit aktiven Werten stornieren",
+  "title": "Einsatz stornieren: Umfeldangaben bleiben",
   "fixture": "station332",
   "steps": [
    {
     "req": "POST /api/deployments/${dep1}/cancel",
     "body": {},
-    "status": 400,
-    "code": "validation_failed"
-   },
-   {
-    "req": "GET /api/deployments",
-    "expect": {
-     "$length": 1
-    }
-   },
-   {
-    "req": "POST /api/deployments/${dep1}/cancel",
-    "body": {
-     "with_values": true
-    },
     "status": 200
    },
    {
@@ -1378,35 +1295,20 @@
     "req": "GET /api/deployments?include_cancelled=1",
     "expect": [
      {
-      "values": {
-       "$count": [
-        {
-         "cancelled_utc": null
-        },
-        0
-       ]
-      }
+      "cancelled_utc": "2026-12-13T10:00:00Z",
+      "classification": "residential",
+      "solar_plant": "yes"
      }
     ]
-   }
-  ]
- },
- {
-  "id": "D.3-35",
-  "applies": "both",
-  "title": "Wert vor dem Beginn eines Einsatzes",
-  "fixture": "station332",
-  "steps": [
+   },
    {
-    "req": "POST /api/site-values",
+    "req": "PATCH /api/deployments/${dep1}",
     "body": {
-     "deployment_uid": "${dep1}",
-     "field_key": "wallbox",
-     "value": "yes",
-     "valid_from_utc": "2026-11-15T00:00:00Z"
+     "row_version": 2,
+     "wallbox": "yes"
     },
     "status": 409,
-    "code": "site_value_outside_deployment"
+    "code": "cancelled"
    }
   ]
  },
@@ -1481,85 +1383,75 @@
  {
   "id": "D.3-38",
   "applies": "both",
-  "title": "Wert mit falschem Typ",
+  "title": "Umfeldangabe mit ungültigem Wert",
   "fixture": "station332",
   "steps": [
    {
-    "req": "POST /api/site-values",
+    "req": "PATCH /api/deployments/${dep1}",
     "body": {
-     "deployment_uid": "${dep1}",
-     "field_key": "solar_plant",
-     "value": "vielleicht",
-     "valid_from_utc": "2026-11-20T00:00:00Z"
+     "row_version": 1,
+     "solar_plant": "vielleicht"
+    },
+    "status": 400,
+    "code": "validation_failed",
+    "expect": {
+     "error": {
+      "$contains": "Solaranlage"
+     }
+    }
+   },
+   {
+    "req": "PATCH /api/deployments/${dep1}",
+    "body": {
+     "row_version": 1,
+     "wallbox": true
     },
     "status": 400,
     "code": "validation_failed"
+   },
+   {
+    "req": "GET /api/deployments/${dep1}",
+    "expect": {
+     "solar_plant": "yes",
+     "wallbox": null,
+     "row_version": 1
+    }
    }
   ]
  },
  {
   "id": "D.3-39",
   "applies": "both",
-  "title": "Wert ändern: Export mit Gültigkeitszeiträumen",
+  "title": "Gerätebuch-Export mit festen Umfeldangaben",
   "fixture": "station332",
   "steps": [
-   {
-    "req": "POST /api/site-values",
-    "body": {
-     "deployment_uid": "${dep1}",
-     "field_key": "solar_plant",
-     "value": "no",
-     "valid_from_utc": "2026-11-20T00:00:00Z"
-    },
-    "status": 201
-   },
    {
     "req": "GET /api/export/logbook?deployment_uid=${dep1}",
     "schema": "logbook",
     "expect": {
      "deployment_uid": "${dep1}",
+     "site_fields": "$absent",
      "deployments": [
       {
-       "values": {
-        "$some": {
-         "field_key": "solar_plant",
-         "value": "yes",
-         "valid_from_utc": "2026-11-16T00:00:00Z",
-         "valid_to_utc": "2026-11-20T00:00:00Z"
-        }
-       }
-      }
-     ]
-    }
-   },
-   {
-    "req": "GET /api/export/logbook?deployment_uid=${dep1}",
-    "expect": {
-     "deployments": [
-      {
-       "values": {
-        "$some": {
-         "field_key": "solar_plant",
-         "value": "no",
-         "valid_from_utc": "2026-11-20T00:00:00Z",
-         "valid_to_utc": "2026-11-30T23:59:59Z"
-        }
-       }
+       "classification": "residential",
+       "solar_plant": "yes",
+       "wallbox": null,
+       "heat_pump": null,
+       "battery_storage": null,
+       "powerline": "no",
+       "values": "$absent"
       }
      ]
     }
    },
    {
     "req": "GET /api/export/logbook?from=2026-11-25&to=2026-11-26",
+    "schema": "logbook",
     "expect": {
      "deployments": [
       {
-       "values": {
-        "$none": {
-         "field_key": "solar_plant",
-         "value": "yes"
-        }
-       }
+       "uid": "${dep1}",
+       "solar_plant": "yes"
       }
      ]
     }

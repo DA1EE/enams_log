@@ -3,9 +3,10 @@
 // Änderungen in einer Transaktion. Ein Zähler in `meta` erkennt, ob ein anderes
 // Fenster dazwischen geschrieben hat; dann wird die Operation wiederholt.
 
-export const TABLES = ['device', 'site_field', 'category', 'deployment', 'site_value', 'intervention', 'change_log'];
-const KEY = { site_field: 'field_key' };
-export const keyOf = (table) => KEY[table] || 'uid';
+import { siteFieldsFromLegacyValues } from './domain.js';
+
+export const TABLES = ['device', 'category', 'deployment', 'intervention', 'change_log'];
+export const keyOf = () => 'uid';
 
 export class WorkingSet {
   constructor(snapshot) {
@@ -75,7 +76,9 @@ export class MemoryStore {
   run(fn) { return runWithRetry(this, fn); }
 }
 
-const DB_VERSION = 1;
+// 1: bis App 0.2.1, Umfeld mit Verlauf in site_field/site_value
+// 2: ab App 0.3.0, Umfeld als feste Angaben des Einsatzes (Schemaversion 2)
+const DB_VERSION = 2;
 
 function req(r) {
   return new Promise((resolve, reject) => { r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); });
@@ -84,15 +87,44 @@ function req(r) {
 export function openDatabase(name) {
   return new Promise((resolve, reject) => {
     const r = indexedDB.open(name, DB_VERSION);
-    r.onupgradeneeded = () => {
+    r.onupgradeneeded = (ev) => {
       const db = r.result;
       for (const t of TABLES) if (!db.objectStoreNames.contains(t)) db.createObjectStore(t, { keyPath: keyOf(t) });
       if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta', { keyPath: 'key' });
+      if (ev.oldVersion === 1) upgradeFrom1(r.transaction);
     };
     r.onsuccess = () => resolve(r.result);
     r.onerror = () => reject(r.error);
     r.onblocked = () => reject(new Error('Die Datenbank ist in einem anderen Fenster geöffnet. Bitte dort schließen.'));
   });
+}
+
+// Umbau 1 → 2 in der Versionswechsel-Transaktion (Architektur 7.5): Werte zu Beginn
+// in den Einsatz übernehmen, Protokollzeilen der Werte und beide Tabellen entfernen.
+// Nur Rückrufe, keine Promises, damit die Transaktion aktiv bleibt.
+function upgradeFrom1(tx) {
+  const db = tx.db;
+  if (!db.objectStoreNames.contains('site_value')) return;
+  tx.objectStore('site_value').getAll().onsuccess = (e1) => {
+    const values = e1.target.result;
+    const deps = tx.objectStore('deployment');
+    deps.getAll().onsuccess = (e2) => {
+      for (const d of e2.target.result) {
+        if (d.classification !== undefined) continue;
+        deps.put({ ...d, ...siteFieldsFromLegacyValues(d, values).fields });
+      }
+      tx.objectStore('change_log').openCursor().onsuccess = (e3) => {
+        const cur = e3.target.result;
+        if (!cur) {
+          db.deleteObjectStore('site_value');
+          if (db.objectStoreNames.contains('site_field')) db.deleteObjectStore('site_field');
+          return;
+        }
+        if (cur.value.table_name === 'site_value') cur.delete();
+        cur.continue();
+      };
+    };
+  };
 }
 
 export class IdbStore {

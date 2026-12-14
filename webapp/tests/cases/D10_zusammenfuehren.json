@@ -25,7 +25,7 @@
      "station_file": 332,
      "station_here": null,
      "counts": {
-      "new": 14,
+      "new": 8,
       "same": 0,
       "different": 0,
       "deleted_here": 0
@@ -45,7 +45,7 @@
     },
     "status": 200,
     "expect": {
-     "inserted": 14,
+     "inserted": 8,
      "rejected": []
     }
    },
@@ -70,7 +70,7 @@
     "status": 200,
     "expect": {
      "inserted": 0,
-     "skipped_same": 14,
+     "skipped_same": 8,
      "changes_inserted": 0,
      "counts": {
       "new": 0,
@@ -262,7 +262,7 @@
      "counts": {
       "new": 0,
       "different": 0,
-      "same": 14
+      "same": 8
      }
     }
    }
@@ -564,12 +564,10 @@
     "expect": {
      "deployments": [
       {
-       "location_name": "Bayreuth"
+       "location_name": "Bayreuth",
+       "classification": "residential"
       }
      ],
-     "site_values": {
-      "$length": 6
-     },
      "interventions": {
       "$length": 6
      }

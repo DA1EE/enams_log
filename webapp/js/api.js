@@ -18,8 +18,7 @@ async function json(url, fallback) {
 export async function createApi() {
   const variant = await json('variant.json', { backend: 'local' });
   if (variant.backend === 'http') return new HttpBackend(variant.base || '');
-  const [catalog, full, interventions, logbook] = await Promise.all([
-    json('site_fields.json', []),
+  const [full, interventions, logbook] = await Promise.all([
     json('schemas/enams-full-1.schema.json', null),
     json('schemas/enams-interventions-1.schema.json', null),
     json('schemas/enams-logbook-1.schema.json', null),
@@ -38,7 +37,7 @@ export async function createApi() {
     openStore = async () => new MemoryStore();
     dropStore = async () => {};
   }
-  const api = new LocalBackend({ registry, openStore, dropStore, catalog, schemas: { full, interventions, logbook } });
+  const api = new LocalBackend({ registry, openStore, dropStore, schemas: { full, interventions, logbook } });
   api.memoryOnly = memoryOnly;
   return api;
 }

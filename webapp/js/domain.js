@@ -5,8 +5,8 @@
 import { isUtc, diffSeconds, MAX_UTC, parseBound, formatLogbookTime } from './time.js';
 import { isUuid } from './uuid.js';
 
-export const APP_VERSION = '0.2.1';
-export const SCHEMA_VERSION = 1;
+export const APP_VERSION = '0.3.0';
+export const SCHEMA_VERSION = 2;
 export const FUTURE_TOLERANCE_S = 300;
 
 export class ApiError extends Error {
@@ -87,51 +87,51 @@ function deploymentLabel(d) {
   return `„${d.location_name}“ (${formatLogbookTime(d.start_utc)} – ${d.end_utc ? formatLogbookTime(d.end_utc) : 'laufend'})`;
 }
 
-// ---------- Feldkatalog ----------
+// ---------- Umfeld des Standorts (Architektur 8.3.3, Anhang B) ----------
 
-export function syncSiteFields(ws, catalog) {
-  const known = new Set();
-  for (const f of catalog) {
-    known.add(f.field_key);
-    const row = {
-      field_key: f.field_key, label: f.label, value_type: f.value_type, unit: f.unit ?? null,
-      options: f.options ?? null, required: !!f.required, active: true, sort_order: f.sort_order ?? 0,
-    };
-    const old = ws.get('site_field', f.field_key);
-    if (!old || JSON.stringify(old) !== JSON.stringify(row)) ws.put('site_field', row);
-  }
-  for (const old of ws.all('site_field')) {
-    if (!known.has(old.field_key) && old.active) ws.put('site_field', { ...old, active: false });
-  }
-}
-
-export function listSiteFields(ws) {
-  return ws.all('site_field').sort((a, b) => a.sort_order - b.sort_order);
-}
+// Feste Angaben eines Einsatzes wie Standort und Land, als Spalten von `deployment`.
+// Gespeichert wird der englische Wert oder null (= unbekannt).
+const YES_NO = [{ value: 'yes', label: 'ja' }, { value: 'no', label: 'nein' }];
+export const SITE_FIELDS = [
+  {
+    name: 'classification', label: 'Einordnung', options: [
+      { value: 'rural', label: 'ländlich (rural)' },
+      { value: 'residential', label: 'Wohngebiet (residential)' },
+      { value: 'city', label: 'Stadt (city)' },
+    ],
+  },
+  { name: 'solar_plant', label: 'Solaranlage', options: YES_NO },
+  { name: 'wallbox', label: 'Wallbox', options: YES_NO },
+  { name: 'heat_pump', label: 'Wärmepumpe', options: YES_NO },
+  { name: 'battery_storage', label: 'Batteriespeicher', options: YES_NO },
+  { name: 'powerline', label: 'Powerline-Adapter (dLAN)', options: YES_NO },
+];
+export const SITE_FIELD_NAMES = SITE_FIELDS.map((f) => f.name);
 
 // G4
-export function normalizeSiteValue(field, value) {
-  if (value === null || value === undefined || value === '') return null;
-  switch (field.value_type) {
-    case 'yes_no':
-      if (value === 'yes' || value === true) return 'yes';
-      if (value === 'no' || value === false) return 'no';
-      throw bad(`${field.label}: erlaubt sind ja, nein oder unbekannt.`);
-    case 'choice':
-      if ((field.options || []).some((o) => o.value === value)) return value;
-      throw bad(`${field.label}: Wert nicht in der Auswahlliste.`);
-    case 'number': {
-      const s = String(value).trim().replace(',', '.').replace(/^\+/, '');
-      if (!/^-?\d+(\.\d+)?$/.test(s)) throw bad(`${field.label}: bitte eine Zahl eingeben.`);
-      return s;
-    }
-    case 'text': {
-      const s = String(value).trim();
-      return s === '' ? null : s;
-    }
-    default:
-      throw bad(`${field.label}: unbekannter Feldtyp.`);
+function normalizeSiteValue(field, value) {
+  if (value === null || value === '') return null;
+  if (field.options.some((o) => o.value === value)) return value;
+  throw bad(`${field.label}: erlaubt sind ${field.options.map((o) => o.label).join(', ')} oder unbekannt.`);
+}
+
+// Ältere Daten (Schemaversion 1) hatten je Feld Werte mit „gültig ab“ in einer eigenen
+// Tabelle. Übernommen wird je Einsatz und Feld der Wert zu Beginn (frühester aktiver
+// Wert; bei einem stornierten Einsatz der früheste überhaupt). Liefert die Angaben und
+// die Zahl der späteren Werte, die dabei wegfallen.
+export function siteFieldsFromLegacyValues(deployment, values) {
+  const own = values.filter((v) => v.deployment_uid === deployment.uid);
+  const fields = {};
+  let dropped = 0;
+  for (const name of SITE_FIELD_NAMES) {
+    const mine = own.filter((v) => v.field_key === name);
+    const active = mine.filter((v) => !v.cancelled_utc);
+    const pool = active.length || !deployment.cancelled_utc ? active : mine;
+    const first = pool.slice().sort((a, b) => a.valid_from_utc.localeCompare(b.valid_from_utc))[0];
+    fields[name] = first ? (first.field_value ?? null) : null;
+    dropped += Math.max(0, active.length - 1);
   }
+  return { fields, dropped };
 }
 
 // ---------- Kategorien ----------
@@ -361,8 +361,8 @@ export function roundCoordinate(input, limit, label) {
   return v;
 }
 
-const DEPLOYMENT_FIELDS = ['start_utc', 'end_utc', 'location_name', 'latitude_deg', 'longitude_deg', 'country',
-  'central_transfer_allowed', 'remark'];
+export const DEPLOYMENT_FIELDS = ['start_utc', 'end_utc', 'location_name', 'latitude_deg', 'longitude_deg', 'country',
+  'central_transfer_allowed', ...SITE_FIELD_NAMES, 'remark'];
 
 function validateDeployment(src, partialBase) {
   const d = { ...(partialBase || {}) };
@@ -396,6 +396,12 @@ function validateDeployment(src, partialBase) {
     }
     d.central_transfer_allowed = src.central_transfer_allowed;
   }
+  // G3, G4: beim Anlegen jede Angabe zum Umfeld ausdrücklich, „unbekannt“ (null) erlaubt
+  for (const f of SITE_FIELDS) {
+    if (!has(f.name)) continue;
+    if (src[f.name] === undefined) throw bad(`${f.label}: bitte einen Wert wählen („unbekannt“ ist erlaubt).`);
+    d[f.name] = normalizeSiteValue(f, src[f.name]);
+  }
   if (has('remark')) {
     const r = src.remark === null || src.remark === undefined ? '' : String(src.remark).trim();
     d.remark = r || null;
@@ -408,12 +414,7 @@ export function interventionsInDeployment(ws, d) {
 }
 
 export function deploymentView(ws, d) {
-  return {
-    ...d,
-    intervention_count: interventionsInDeployment(ws, d).length,
-    values: ws.all('site_value').filter((v) => v.deployment_uid === d.uid)
-      .sort((a, b) => a.field_key.localeCompare(b.field_key) || a.valid_from_utc.localeCompare(b.valid_from_utc)),
-  };
+  return { ...d, intervention_count: interventionsInDeployment(ws, d).length };
 }
 
 export function listDeployments(ws, query = {}) {
@@ -429,17 +430,6 @@ export function getDeployment(ws, uid) {
   return { ...deploymentView(ws, d), changes: changesFor(ws, 'deployment', uid) };
 }
 
-function activeValuesOf(ws, depUid) {
-  return ws.all('site_value').filter((v) => v.deployment_uid === depUid && !v.cancelled_utc);
-}
-
-function valuesInput(body) {
-  const v = body.values;
-  if (!v) return {};
-  if (Array.isArray(v)) return Object.fromEntries(v.map((x) => [x.field_key, x.value]));
-  return v;
-}
-
 export function createDeployment(ws, ctx, body) {
   checkNewUid(body);
   const d = validateDeployment(body);
@@ -448,20 +438,6 @@ export function createDeployment(ws, ctx, body) {
     const same = DEPLOYMENT_FIELDS.every((f) => asText(ex[f]) === asText(d[f]));
     if (!same) throw new ApiError(409, 'uid_conflict', 'Diese Kennung ist schon mit anderem Inhalt vergeben.');
     return { status: 200, body: deploymentView(ws, ex) };
-  }
-  // G3, G4: Startwerte aller Pflichtfelder
-  const input = valuesInput(body);
-  const fields = listSiteFields(ws).filter((f) => f.active);
-  const values = [];
-  for (const f of fields) {
-    if (!(f.field_key in input)) {
-      if (f.required) throw bad(`${f.label}: bitte einen Wert wählen („unbekannt“ ist erlaubt).`);
-      continue;
-    }
-    values.push({ field_key: f.field_key, value: normalizeSiteValue(f, input[f.field_key]) });
-  }
-  for (const k of Object.keys(input)) {
-    if (!fields.some((f) => f.field_key === k)) throw bad(`Unbekanntes Einsatzfeld: ${k}.`);
   }
   const setUid = ctx.uuid();
   // G2, G2a
@@ -472,11 +448,6 @@ export function createDeployment(ws, ctx, body) {
         throw new ApiError(409, 'deployment_running',
           `Der Einsatz „${o.location_name}“ läuft noch. Soll er zum ${formatLogbookTime(d.start_utc)} beendet werden?`,
           { running: { uid: o.uid, location_name: o.location_name, start_utc: o.start_utc } });
-      }
-      const late = activeValuesOf(ws, o.uid).filter((v) => v.valid_from_utc >= d.start_utc);
-      if (late.length) {
-        throw new ApiError(409, 'site_value_outside_deployment',
-          `Der laufende Einsatz „${o.location_name}“ hat Werte, die erst ab dem neuen Beginn gelten. Bitte diese Werte zuerst stornieren.`);
       }
       const ended = { ...o, end_utc: d.start_utc, row_version: o.row_version + 1 };
       logChanges(ws, ctx, setUid, 'deployment', o.uid, o, ended, ['end_utc']);
@@ -490,12 +461,6 @@ export function createDeployment(ws, ctx, body) {
   };
   for (const k of DEPLOYMENT_FIELDS) if (!(k in row)) row[k] = null;
   ws.put('deployment', row);
-  for (const v of values) {
-    ws.put('site_value', {
-      uid: ctx.uuid(), deployment_uid: row.uid, field_key: v.field_key, field_value: v.value,
-      valid_from_utc: row.start_utc, remark: null, recorded_utc: ctx.now, cancelled_utc: null,
-    });
-  }
   return { status: 201, body: deploymentView(ws, row) };
 }
 
@@ -514,23 +479,7 @@ export function patchDeployment(ws, ctx, uid, body) {
       throw new ApiError(409, 'deployment_overlap', `Der Zeitraum überschneidet sich mit dem Einsatz ${deploymentLabel(o)}.`);
     }
   }
-  const setUid = ctx.uuid();
-  // G13: Startwerte mit dem Beginn verschieben
-  if (next.start_utc !== row.start_utc) {
-    for (const v of activeValuesOf(ws, uid).filter((x) => x.valid_from_utc === row.start_utc)) {
-      const cancelled = { ...v, cancelled_utc: ctx.now };
-      logChanges(ws, ctx, setUid, 'site_value', v.uid, v, cancelled, ['cancelled_utc']);
-      ws.put('site_value', cancelled);
-      ws.put('site_value', { ...v, uid: ctx.uuid(), valid_from_utc: next.start_utc, recorded_utc: ctx.now, cancelled_utc: null });
-    }
-  }
-  // G5
-  const outside = activeValuesOf(ws, uid).filter((v) => v.valid_from_utc < next.start_utc || v.valid_from_utc >= endOf(next));
-  if (outside.length) {
-    throw new ApiError(409, 'site_value_outside_deployment',
-      'Einige Werte der Einsatzfelder lägen außerhalb des neuen Zeitraums. Bitte diese Werte zuerst stornieren.');
-  }
-  const n = logChanges(ws, ctx, setUid, 'deployment', uid, row, next, DEPLOYMENT_FIELDS);
+  const n = logChanges(ws, ctx, ctx.uuid(), 'deployment', uid, row, next, DEPLOYMENT_FIELDS);
   if (n === 0) return { status: 200, body: deploymentView(ws, row) };
   next.row_version = row.row_version + 1;
   ws.put('deployment', next);
@@ -541,18 +490,8 @@ export function cancelDeployment(ws, ctx, uid, body = {}) {
   const row = ws.get('deployment', uid);
   if (!row) throw notFound('Einsatz');
   if (row.cancelled_utc) throw cancelledErr('Der Einsatz');
-  const setUid = ctx.uuid();
-  const vals = activeValuesOf(ws, uid);
-  if (vals.length && !truthy(body.with_values)) {
-    throw bad('Der Einsatz hat noch aktive Werte. Bitte zuerst die Werte stornieren (G9).');
-  }
-  for (const v of vals) {
-    const c = { ...v, cancelled_utc: ctx.now };
-    logChanges(ws, ctx, setUid, 'site_value', v.uid, v, c, ['cancelled_utc']);
-    ws.put('site_value', c);
-  }
   const next = { ...row, cancelled_utc: ctx.now, cancel_reason: validateReason(body.reason), row_version: row.row_version + 1 };
-  logChanges(ws, ctx, setUid, 'deployment', uid, row, next, ['cancelled_utc', 'cancel_reason']);
+  logChanges(ws, ctx, ctx.uuid(), 'deployment', uid, row, next, ['cancelled_utc', 'cancel_reason']);
   ws.put('deployment', next);
   return { status: 200, body: deploymentView(ws, next) };
 }
@@ -586,57 +525,4 @@ export function deletedInterventionUids(ws) {
   return new Set(ws.all('change_log')
     .filter((c) => c.table_name === 'intervention' && c.field_name === 'deleted')
     .map((c) => c.record_uid));
-}
-
-// ---------- Werte der Einsatzfelder ----------
-
-export function createSiteValue(ws, ctx, body) {
-  checkNewUid(body);
-  const d = ws.get('deployment', body.deployment_uid);
-  if (!d) throw notFound('Einsatz');
-  if (d.cancelled_utc) throw cancelledErr('Der Einsatz');
-  const f = ws.get('site_field', body.field_key);
-  if (!f || !f.active) throw bad('Unbekanntes Einsatzfeld.');
-  const value = normalizeSiteValue(f, body.value);
-  if (!isUtc(body.valid_from_utc)) throw bad('„Gültig ab“ fehlt oder ist ungültig.');
-  const remark = body.remark ? String(body.remark).trim() || null : null;
-  if (body.uid && ws.get('site_value', body.uid)) {
-    const ex = ws.get('site_value', body.uid);
-    const same = ex.deployment_uid === d.uid && ex.field_key === f.field_key && ex.field_value === value
-      && ex.valid_from_utc === body.valid_from_utc && ex.remark === remark;
-    if (!same) throw new ApiError(409, 'uid_conflict', 'Diese Kennung ist schon mit anderem Inhalt vergeben.');
-    return { status: 200, body: ex };
-  }
-  if (body.valid_from_utc < d.start_utc || body.valid_from_utc >= endOf(d)) {
-    throw new ApiError(409, 'site_value_outside_deployment', '„Gültig ab“ liegt außerhalb des Einsatzzeitraums.');
-  }
-  if (activeValuesOf(ws, d.uid).some((v) => v.field_key === f.field_key && v.valid_from_utc === body.valid_from_utc)) {
-    throw bad(`${f.label}: ab diesem Zeitpunkt gibt es schon einen Wert. Bitte den alten zuerst stornieren.`);
-  }
-  const row = {
-    uid: body.uid || ctx.uuid(), deployment_uid: d.uid, field_key: f.field_key, field_value: value,
-    valid_from_utc: body.valid_from_utc, remark, recorded_utc: ctx.now, cancelled_utc: null,
-  };
-  ws.put('site_value', row);
-  return { status: 201, body: row };
-}
-
-export function cancelSiteValue(ws, ctx, uid) {
-  const v = ws.get('site_value', uid);
-  if (!v) throw notFound('Wert');
-  if (v.cancelled_utc) throw cancelledErr('Der Wert');
-  const next = { ...v, cancelled_utc: ctx.now };
-  logChanges(ws, ctx, ctx.uuid(), 'site_value', uid, v, next, ['cancelled_utc']);
-  ws.put('site_value', next);
-  return { status: 200, body: next };
-}
-
-// G10: gültiger Wert zu Zeitpunkt t
-export function valueAt(ws, depUid, fieldKey, t) {
-  let best = null;
-  for (const v of activeValuesOf(ws, depUid)) {
-    if (v.field_key !== fieldKey || v.valid_from_utc > t) continue;
-    if (!best || v.valid_from_utc > best.valid_from_utc) best = v;
-  }
-  return best;
 }

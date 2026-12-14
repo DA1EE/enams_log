@@ -14,7 +14,6 @@ export class LocalBackend {
    * @param {object} o.registry   Verzeichnis der Datenbestände (list, add, remove, update, getActive, setActive)
    * @param {Function} o.openStore  (dbName) => Promise<Store>
    * @param {Function} o.dropStore  (dbName) => Promise<void>
-   * @param {Array} o.catalog     Feldkatalog (site_fields.json)
    * @param {object} [o.schemas]  {full, interventions, logbook}
    * @param {Function} [o.now]    () => UTC-Text
    * @param {Function} [o.uuid]
@@ -23,7 +22,6 @@ export class LocalBackend {
     this.registry = o.registry;
     this.openStore = o.openStore;
     this.dropStore = o.dropStore || (async () => {});
-    this.catalog = o.catalog;
     this.schemas = o.schemas || null;
     this.now = o.now || nowUtc;
     this.uuid = o.uuid || makeUuid;
@@ -31,19 +29,13 @@ export class LocalBackend {
     this.kind = 'local';
   }
 
-  ctx() { return { now: this.now(), uuid: this.uuid, catalog: this.catalog, appVersion: D.APP_VERSION }; }
+  ctx() { return { now: this.now(), uuid: this.uuid, appVersion: D.APP_VERSION }; }
 
   async store(id) {
     if (!this.stores.has(id)) {
       const entry = (await this.registry.list()).find((e) => e.id === id);
       if (!entry) throw new D.ApiError(404, 'not_found', 'Datenbestand nicht gefunden.');
-      const st = await this.openStore(entry.db_name);
-      await st.run((ws) => {
-        const flag = ws.countsAsChange;
-        D.syncSiteFields(ws, this.catalog);
-        ws.countsAsChange = flag;
-      });
-      this.stores.set(id, st);
+      this.stores.set(id, await this.openStore(entry.db_name));
     }
     return this.stores.get(id);
   }
@@ -146,13 +138,6 @@ export class LocalBackend {
         if (b && c === 'delete-interventions' && method === 'POST') {
           return W((ws, ctx) => D.deleteDeploymentInterventions(ws, ctx, b, body));
         }
-        break;
-      case 'site-fields':
-        if (method === 'GET') return R((ws) => ok(D.listSiteFields(ws)));
-        break;
-      case 'site-values':
-        if (!b && method === 'POST') return W((ws, ctx) => D.createSiteValue(ws, ctx, body));
-        if (b && c === 'cancel' && method === 'POST') return W((ws, ctx) => D.cancelSiteValue(ws, ctx, b));
         break;
       case 'export':
         if (method !== 'GET') break;

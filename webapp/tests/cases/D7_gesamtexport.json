@@ -15,14 +15,12 @@
      "longitude_deg": "11,6",
      "country": "DE",
      "central_transfer_allowed": false,
-     "values": {
-      "classification": "residential",
-      "solar_plant": "yes",
-      "wallbox": null,
-      "heat_pump": null,
-      "battery_storage": null,
-      "powerline": "no"
-     }
+     "classification": "residential",
+     "solar_plant": "yes",
+     "wallbox": null,
+     "heat_pump": null,
+     "battery_storage": null,
+     "powerline": "no"
     },
     "status": 201,
     "save": {
@@ -31,9 +29,7 @@
    },
    {
     "req": "POST /api/deployments/${d2}/cancel",
-    "body": {
-     "with_values": true
-    },
+    "body": {},
     "status": 200
    },
    {
@@ -132,7 +128,7 @@
  {
   "id": "D.7-04",
   "applies": "both",
-  "title": "Übernahme mit unbekanntem Feld des Feldkatalogs",
+  "title": "Übernahme eines älteren Gesamtexports (Schemaversion 1, Umfeld mit Verlauf)",
   "fixture": "station332",
   "steps": [
    {
@@ -146,29 +142,113 @@
     "from": "full",
     "edit": [
      {
-      "path": "site_fields.6",
-      "value": {
-       "field_key": "antenna",
-       "label": "Antenne",
-       "value_type": "text",
-       "unit": null,
-       "options": null,
-       "required": false,
-       "active": true,
-       "sort_order": 70
-      }
+      "path": "schema_version",
+      "value": 1
      },
      {
-      "path": "site_values.6",
+      "path": "deployments.0.classification",
+      "value": "$delete"
+     },
+     {
+      "path": "deployments.0.solar_plant",
+      "value": "$delete"
+     },
+     {
+      "path": "deployments.0.wallbox",
+      "value": "$delete"
+     },
+     {
+      "path": "deployments.0.heat_pump",
+      "value": "$delete"
+     },
+     {
+      "path": "deployments.0.battery_storage",
+      "value": "$delete"
+     },
+     {
+      "path": "deployments.0.powerline",
+      "value": "$delete"
+     },
+     {
+      "path": "site_fields",
+      "value": []
+     },
+     {
+      "path": "site_values",
+      "value": [
+       {
+        "uid": "55555551-5555-4555-8555-555555555555",
+        "deployment_uid": "${dep1}",
+        "field_key": "classification",
+        "field_value": "city",
+        "valid_from_utc": "2026-11-16T00:00:00Z",
+        "remark": null,
+        "recorded_utc": "2026-12-13T10:00:00Z",
+        "cancelled_utc": null
+       },
+       {
+        "uid": "55555552-5555-4555-8555-555555555555",
+        "deployment_uid": "${dep1}",
+        "field_key": "solar_plant",
+        "field_value": "yes",
+        "valid_from_utc": "2026-11-16T00:00:00Z",
+        "remark": null,
+        "recorded_utc": "2026-12-13T10:00:00Z",
+        "cancelled_utc": null
+       },
+       {
+        "uid": "55555553-5555-4555-8555-555555555555",
+        "deployment_uid": "${dep1}",
+        "field_key": "wallbox",
+        "field_value": null,
+        "valid_from_utc": "2026-11-16T00:00:00Z",
+        "remark": null,
+        "recorded_utc": "2026-12-13T10:00:00Z",
+        "cancelled_utc": null
+       },
+       {
+        "uid": "55555554-5555-4555-8555-555555555555",
+        "deployment_uid": "${dep1}",
+        "field_key": "wallbox",
+        "field_value": "yes",
+        "valid_from_utc": "2026-11-20T00:00:00Z",
+        "remark": null,
+        "recorded_utc": "2026-12-13T10:00:00Z",
+        "cancelled_utc": null
+       },
+       {
+        "uid": "55555555-5555-4555-8555-555555555555",
+        "deployment_uid": "${dep1}",
+        "field_key": "heat_pump",
+        "field_value": "yes",
+        "valid_from_utc": "2026-11-16T00:00:00Z",
+        "remark": null,
+        "recorded_utc": "2026-12-13T10:00:00Z",
+        "cancelled_utc": "2026-12-01T00:00:00Z"
+       },
+       {
+        "uid": "55555556-5555-4555-8555-555555555555",
+        "deployment_uid": "${dep1}",
+        "field_key": "powerline",
+        "field_value": "no",
+        "valid_from_utc": "2026-11-16T00:00:00Z",
+        "remark": null,
+        "recorded_utc": "2026-12-13T10:00:00Z",
+        "cancelled_utc": null
+       }
+      ]
+     },
+     {
+      "path": "change_log.0",
       "value": {
-       "uid": "44444444-4444-4444-8444-444444444444",
-       "deployment_uid": "${dep1}",
-       "field_key": "antenna",
-       "field_value": "Mini-Whip",
-       "valid_from_utc": "2026-11-16T00:00:00Z",
-       "remark": null,
-       "recorded_utc": "2026-12-13T10:00:00Z",
-       "cancelled_utc": null
+       "uid": "66666666-6666-4666-8666-666666666666",
+       "change_set_uid": "77777777-7777-4777-8777-777777777777",
+       "table_name": "site_value",
+       "record_uid": "55555555-5555-4555-8555-555555555555",
+       "field_name": "cancelled_utc",
+       "old_value": null,
+       "new_value": "2026-12-01T00:00:00Z",
+       "changed_utc": "2026-12-01T00:00:00Z"
       }
      }
     ]
@@ -181,30 +261,50 @@
     "body": {
      "file": "${f}"
     },
-    "status": 201
-   },
-   {
-    "req": "GET /api/site-fields",
+    "status": 201,
     "expect": {
-     "$some": {
-      "field_key": "antenna",
-      "active": false
+     "legacy_values_dropped": 1,
+     "imported": {
+      "deployments": 1
      }
     }
    },
    {
-    "req": "GET /api/export/logbook?deployment_uid=${dep1}",
+    "req": "GET /api/export/full",
+    "schema": "full",
     "expect": {
+     "schema_version": 2,
+     "site_values": "$absent",
+     "site_fields": "$absent",
+     "change_log": [],
      "deployments": [
       {
-       "values": {
-        "$some": {
-         "field_key": "antenna",
-         "value": "Mini-Whip"
-        }
-       }
+       "uid": "${dep1}",
+       "classification": "city",
+       "solar_plant": "yes",
+       "wallbox": null,
+       "heat_pump": null,
+       "battery_storage": null,
+       "powerline": "no"
       }
      ]
+    }
+   },
+   {
+    "backend": "C"
+   },
+   {
+    "req": "POST /api/import/merge",
+    "body": {
+     "mode": "check",
+     "file": "${f}"
+    },
+    "status": 200,
+    "expect": {
+     "legacy_values_dropped": 1,
+     "counts": {
+      "new": 2
+     }
     }
    }
   ]

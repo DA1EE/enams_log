@@ -4,7 +4,7 @@
 import { createApi } from './api.js';
 import * as T from './time.js';
 import { uuid } from './uuid.js';
-import { roundCoordinate, APP_VERSION } from './domain.js';
+import { roundCoordinate, APP_VERSION, SITE_FIELDS } from './domain.js';
 import { deriveState, zoneDays, timelineSvg } from './views.js';
 import { requestPersistence, storageEstimate, bannerMessages, isIos } from './persist.js';
 
@@ -19,7 +19,7 @@ let api;
 const ui = {
   page: 'erfassen', prefill: null, formUid: uuid(),
   filter: { from: '', to: '', cat: '', sw: '', cancelled: false },
-  tlCat: null, tlDays: 14, depSel: null, standAm: '', showCancelledDeps: false,
+  tlCat: null, tlDays: 14, depSel: null, showCancelledDeps: false,
   persist: { supported: false, persisted: false }, datasets: [], local: true,
   exportRange: { from: '', to: '', cancelled: false, history: false },
 };
@@ -102,20 +102,21 @@ const FIELD_NAMES = {
   location_name: 'Standort', latitude_deg: 'Breitengrad', longitude_deg: 'Längengrad', country: 'Land',
   central_transfer_allowed: 'Übertragung zentral', remark: 'Bemerkung', enams_id: 'ENAMS-ID', device_name: 'Gerätename',
   serial_number: 'Geräte-S/N', recreated_from_uid: 'neu angelegt beim Zusammenführen', interventions_deleted: 'Eingriffe gelöscht',
-  deleted: 'gelöscht', field_value: 'Wert', valid_from_utc: 'gültig ab', name: 'Name', deployment_uid: 'Einsatz',
-  field_key: 'Feld', recorded_utc: 'erfasst am', row_version: 'Version',
+  deleted: 'gelöscht', name: 'Name', recorded_utc: 'erfasst am', row_version: 'Version',
+  ...Object.fromEntries(SITE_FIELDS.map((f) => [f.name, f.label])),
 };
-const TABLE_NAMES = { intervention: 'Eingriff', deployment: 'Einsatz', site_value: 'Wert eines Einsatzfelds', category: 'Kategorie', device: 'Geräteangaben' };
+const TABLE_NAMES = { intervention: 'Eingriff', deployment: 'Einsatz', category: 'Kategorie', device: 'Geräteangaben' };
 const REJECT_TEXT = {
   deployment_overlap: 'überschneidet sich mit einem vorhandenen Einsatz',
-  site_value_outside_deployment: 'liegt außerhalb des Einsatzzeitraums',
   parent_rejected: 'gehört zu einem Datensatz, der nicht übernommen wurde',
   validation_failed: 'verletzt eine Regel',
 };
 
 function changeValue(field, v, cats) {
+  const site = SITE_FIELDS.find((f) => f.name === field);
+  if (site) return siteValueText(site, v);
   if (v === null || v === undefined) return '–';
-  if (/_utc$/.test(field) && T.isUtc(v)) return field === 'start_utc' || field === 'end_utc' || field === 'valid_from_utc' ? T.formatLogbookTime(v) : T.formatZone(v);
+  if (/_utc$/.test(field) && T.isUtc(v)) return field === 'start_utc' || field === 'end_utc' ? T.formatLogbookTime(v) : T.formatZone(v);
   if (field === 'switching') return SW_TEXT[v] || v;
   if (field === 'category_uid') return (cats.find((c) => c.uid === v) || {}).name || '(Kategorie)';
   if (v === 'true') return 'ja';
@@ -132,12 +133,9 @@ function changesHtml(changes, cats) {
     <td>${esc(changeValue(c.field_name, c.old_value, cats))}</td><td>${esc(changeValue(c.field_name, c.new_value, cats))}</td></tr>`).join('')}</tbody></table>`;
 }
 
-function fieldValueText(field, value) {
+function siteValueText(field, value) {
   if (value === null || value === undefined) return 'unbekannt';
-  if (field.value_type === 'yes_no') return value === 'yes' ? 'ja' : value === 'no' ? 'nein' : value;
-  if (field.value_type === 'choice') return ((field.options || []).find((o) => o.value === value) || {}).label || value;
-  if (field.value_type === 'number') return `${String(value).replace('.', ',')}${field.unit ? ` ${field.unit}` : ''}`;
-  return value;
+  return (field.options.find((o) => o.value === value) || {}).label || value;
 }
 
 const coord = (v) => `${String(v).replace('.', ',')}°`;
@@ -457,10 +455,10 @@ async function correctDialog(uid) {
 }
 
 function cancelDialog(kind, uid, extra = '') {
-  const what = { eingriff: 'Eingriff', einsatz: 'Einsatz', wert: 'Wert' }[kind];
+  const what = { eingriff: 'Eingriff', einsatz: 'Einsatz' }[kind];
   openDialog(`<form data-form="storno" data-kind="${kind}" data-uid="${uid}" novalidate><h2>${what} stornieren</h2>
     <p>Stornierte Einträge bleiben mit Grund sichtbar und zählen nicht mehr.${extra}</p>
-    ${kind !== 'wert' ? `<div class="feld"><label for="s-grund">Grund (optional)</label><input id="s-grund" name="grund" type="text" maxlength="500"></div>` : ''}
+    <div class="feld"><label for="s-grund">Grund (optional)</label><input id="s-grund" name="grund" type="text" maxlength="500"></div>
     <div id="s-fehler"></div>
     <div class="knoepfe"><button class="btn gefahr" type="submit">Stornieren</button><button class="btn ruhig" type="button" data-a="schliessen">Abbrechen</button></div></form>`);
 }
@@ -502,8 +500,7 @@ async function pageTage() {
 // ---------- Gerätebuch ----------
 
 async function pageGeraetebuch() {
-  const [device, deps, fields] = await Promise.all([get('/api/device'), get('/api/deployments?include_cancelled=1'), get('/api/site-fields')]);
-  ui.fields = fields;
+  const [device, deps] = await Promise.all([get('/api/device'), get('/api/deployments?include_cancelled=1')]);
   ui.deps = deps;
   const active = deps.filter((d) => !d.cancelled_utc);
   const shown = ui.showCancelledDeps ? deps : active;
@@ -524,17 +521,11 @@ async function pageGeraetebuch() {
     <button class="btn ruhig" type="button" data-a="einsatz-neu">Neuen Einsatz anlegen</button>
     ${deps.length > active.length ? `<label class="check"><input type="checkbox" data-change="dep-storno" ${ui.showCancelledDeps ? 'checked' : ''}> stornierte zeigen</label>` : ''}
   </div>
-  ${sel ? deploymentDetail(sel, fields) : ''}`;
+  ${sel ? deploymentDetail(sel) : ''}`;
 }
 
-function deploymentDetail(d, fields) {
+function deploymentDetail(d) {
   const live = !d.cancelled_utc;
-  const standAm = ui.standAm || T.utcToZoneParts(T.nowUtc()).date;
-  const stichtag = T.dateEnd(standAm);
-  const values = d.values;
-  const fieldsShown = fields.filter((f) => f.active || values.some((v) => v.field_key === f.field_key));
-  const valueAt = (key) => values.filter((v) => !v.cancelled_utc && v.field_key === key && v.valid_from_utc <= stichtag)
-    .sort((a, b) => b.valid_from_utc.localeCompare(a.valid_from_utc))[0] || null;
   return `<section class="flaeche" style="margin-top:18px">
     <div class="einsatz-kopf"><h2>${esc(d.location_name)}</h2>
       ${live ? `<div class="knoepfe" style="margin:0">
@@ -558,36 +549,23 @@ function deploymentDetail(d, fields) {
       <button class="btn ruhig klein" type="button" data-a="export-einsatz-gb" data-uid="${d.uid}">Gerätebuch dieses Einsatzes exportieren</button>
       <button class="btn gefahr klein" type="button" data-a="einsatz-loeschen" data-uid="${d.uid}" ${d.intervention_count ? '' : 'disabled'}>Eingriffe löschen …</button>
     </div>` : ''}
-    <h3>Ausstattung des Standorts</h3>
-    <div class="feld" style="max-width:240px"><label for="stand-am">Stand am</label><input id="stand-am" type="date" value="${esc(standAm)}" data-change="stand-am"></div>
-    <table class="felder"><thead><tr><th>Feld</th><th>Wert</th><th>seit</th><th></th></tr></thead><tbody>
-    ${fieldsShown.map((f) => {
-    const w = valueAt(f.field_key);
-    const hist = values.filter((v) => v.field_key === f.field_key).sort((a, b) => b.valid_from_utc.localeCompare(a.valid_from_utc));
-    return `<tr><td><b>${esc(f.label)}</b>${f.active ? '' : ' <span class="marke neutral">nicht mehr im Katalog</span>'}
-        <details class="verlauf"><summary>Verlauf (${hist.length})</summary><ul>${hist.map((v) => `<li class="${v.cancelled_utc ? 'leise' : ''}">${esc(T.formatLogbookTime(v.valid_from_utc))}: ${esc(fieldValueText(f, v.field_value))}${v.remark ? ` (${esc(v.remark)})` : ''}${v.cancelled_utc ? ' – storniert' : (live ? ` <button class="chip" type="button" data-a="wert-storno" data-uid="${v.uid}">stornieren</button>` : '')}</li>`).join('')}</ul></details></td>
-        <td>${w ? esc(fieldValueText(f, w.field_value)) : '<span class="leise">–</span>'}</td><td class="zahl leise">${w ? esc(T.formatLogbookTime(w.valid_from_utc)) : ''}</td>
-        <td class="aktion">${live && f.active ? `<button class="btn ruhig klein" type="button" data-a="wert-neu" data-dep="${d.uid}" data-feld="${f.field_key}">Neuer Wert ab …</button>` : ''}</td></tr>`;
-  }).join('')}
-    </tbody></table>
+    <h3>Umfeld des Standorts</h3>
+    <p class="hinweis">Gilt für den ganzen Einsatz. Ändert sich etwas, bitte einen neuen Einsatz anlegen; Fehler über „Korrigieren“ berichtigen.</p>
+    <dl class="angaben">${SITE_FIELDS.map((f) => `<dt>${esc(f.label)}</dt><dd>${esc(siteValueText(f, d[f.name]))}</dd>`).join('')}</dl>
     <h3>Änderungsprotokoll</h3>
     <div data-dep-changes="${d.uid}"><button class="btn ruhig klein" type="button" data-a="dep-changes" data-uid="${d.uid}">anzeigen</button></div>
   </section>`;
 }
 
-function valueSelect(f, name, current, requireChoice) {
-  if (f.value_type === 'number' || f.value_type === 'text') {
-    return `<input name="${name}" type="text" ${f.value_type === 'number' ? 'inputmode="decimal"' : ''} value="${current === undefined || current === null ? '' : esc(current)}" placeholder="leer = unbekannt">`;
-  }
-  const opts = f.value_type === 'yes_no' ? [{ value: 'yes', label: 'ja' }, { value: 'no', label: 'nein' }] : (f.options || []);
+// current undefined: „bitte wählen“ (neuer Einsatz, G3); null: unbekannt
+function siteSelect(f, name, current) {
   return `<select name="${name}">
-    ${requireChoice ? `<option value="" ${current === undefined ? 'selected' : ''}>bitte wählen</option>` : ''}
-    ${opts.map((o) => `<option value="${esc(o.value)}" ${current === o.value ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}
+    ${current === undefined ? '<option value="" selected>bitte wählen</option>' : ''}
+    ${f.options.map((o) => `<option value="${esc(o.value)}" ${current === o.value ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}
     <option value="__null" ${current === null ? 'selected' : ''}>unbekannt</option></select>`;
 }
 
-function readValue(f, raw) {
-  if (f.value_type === 'number' || f.value_type === 'text') return raw === '' ? null : raw;
+function readSiteValue(raw) {
   if (raw === '__null') return null;
   return raw === '' ? undefined : raw;
 }
@@ -618,7 +596,6 @@ function deploymentDialog(d) {
   const start = inputsFromBound(isNew ? null : d.start_utc, 'start');
   if (isNew) start.date = T.utcToZoneParts(T.nowUtc()).date;
   const end = inputsFromBound(isNew ? null : d.end_utc, 'end');
-  const fields = (ui.fields || []).filter((f) => f.active);
   openDialog(`<form data-form="einsatz" ${isNew ? '' : `data-uid="${d.uid}" data-rv="${d.row_version}"`} novalidate>
     <h2>${isNew ? 'Neuer Einsatz' : 'Einsatz korrigieren'}</h2>
     ${isNew && running ? `<p class="banner">Der Einsatz „${esc(running.location_name)}“ läuft noch (seit ${esc(T.formatLogbookTime(running.start_utc))}). Beim Anlegen fragt die App, ob er zum Beginn des neuen Einsatzes beendet werden soll.</p>` : ''}
@@ -632,12 +609,12 @@ function deploymentDialog(d) {
     <p class="hinweis" id="ei-rund">Wird auf 0,1° gerundet (etwa 10 km). Genauere Werte werden nicht gespeichert.</p>
     <div class="feld"><label for="ei-land">Land (2 Buchstaben nach ISO 3166-1)</label><input id="ei-land" name="land" type="text" maxlength="2" autocapitalize="characters" value="${isNew ? 'DE' : esc(d.country)}"></div>
     <div class="feld"><span class="lbl" id="ei-l-frei">Übertragung an den zentralen ENAMS-Server erlaubt?</span>
-      <p class="hinweis">Übertragen würden die Gerätebuch-Angaben dieses Einsatzes (Ort, gerundete Koordinaten, Land, Ausstattung) und die Eingriffe in seinem Zeitraum. Die lokale Auswertung darf alle Daten verwenden.</p>
+      <p class="hinweis">Übertragen würden die Gerätebuch-Angaben dieses Einsatzes (Ort, gerundete Koordinaten, Land, Umfeld) und die Eingriffe in seinem Zeitraum. Die lokale Auswertung darf alle Daten verwenden.</p>
       <div class="seg" role="radiogroup" aria-labelledby="ei-l-frei">
         <label><input type="radio" name="freigabe" value="ja" ${!isNew && d.central_transfer_allowed ? 'checked' : ''}><span>Ja</span></label>
         <label><input type="radio" name="freigabe" value="nein" ${!isNew && !d.central_transfer_allowed ? 'checked' : ''}><span>Nein</span></label></div></div>
-    ${isNew ? `<h3>Ausstattung zu Beginn</h3><p class="hinweis">Für jedes Feld einen Wert wählen; „unbekannt“ ist erlaubt.</p>
-    ${fields.map((f) => `<div class="feld"><label>${esc(f.label)}${valueSelect(f, `f_${f.field_key}`, undefined, true)}</label></div>`).join('')}` : ''}
+    <h3>Umfeld des Standorts</h3><p class="hinweis">Gilt für den ganzen Einsatz.${isNew ? ' Für jede Angabe einen Wert wählen; „unbekannt“ ist erlaubt.' : ''}</p>
+    ${SITE_FIELDS.map((f) => `<div class="feld"><label>${esc(f.label)}${siteSelect(f, `f_${f.name}`, isNew ? undefined : (d[f.name] ?? null))}</label></div>`).join('')}
     <div class="feld"><label for="ei-bem">Bemerkung</label><input id="ei-bem" name="bemerkung" type="text" maxlength="500" value="${isNew ? '' : esc(d.remark || '')}"></div>
     <div id="ei-rueckfrage"></div>
     <div id="ei-fehler"></div>
@@ -665,12 +642,11 @@ async function submitDeployment(f) {
     remark: f.bemerkung.value,
   };
   if (f.freigabe.value) body.central_transfer_allowed = f.freigabe.value === 'ja';
+  for (const fld of SITE_FIELDS) {
+    const v = readSiteValue(f[`f_${fld.name}`].value);
+    if (v !== undefined) body[fld.name] = v;
+  }
   if (isNew) {
-    body.values = {};
-    for (const fld of (ui.fields || []).filter((x) => x.active)) {
-      const v = readValue(fld, f[`f_${fld.field_key}`].value);
-      if (v !== undefined) body.values[fld.field_key] = v;
-    }
     if (!f.dataset.uidNew) f.dataset.uidNew = uuid();
     body.uid = f.dataset.uidNew;
     if (f.dataset.endRunning) body.end_running = true;
@@ -702,19 +678,6 @@ function endDialog(d) {
   wireBounds(dlg.querySelector('form'));
 }
 
-function valueDialog(depUid, fieldKey) {
-  const f = ui.fields.find((x) => x.field_key === fieldKey);
-  const now = T.utcToZoneParts(T.nowUtc());
-  openDialog(`<form data-form="wert" data-dep="${depUid}" data-feld="${fieldKey}" data-uid-neu="${uuid()}" novalidate><h2>${esc(f.label)}: neuer Wert</h2>
-    <p class="leise">Der bisherige Wert bleibt im Verlauf.</p>
-    <div class="feld"><label>Wert ${valueSelect(f, 'wert', undefined, true)}</label></div>
-    ${boundInputs('ab', 'Gültig ab', { date: now.date, time: '' }, 'start', `Uhrzeit in ${T.zoneLabel()}. Ohne Uhrzeit gilt der Tag ab 00:00:00 UTC.`)}
-    <div class="feld"><label for="w-bem">Bemerkung</label><input id="w-bem" name="bemerkung" type="text" maxlength="500" placeholder="z. B. Anlage beim Nachbarn"></div>
-    <div id="w-fehler"></div>
-    <div class="knoepfe"><button class="btn" type="submit">Wert speichern</button><button class="btn ruhig" type="button" data-a="schliessen">Abbrechen</button></div></form>`);
-  wireBounds(dlg.querySelector('form'));
-}
-
 function deviceDialog(device) {
   openDialog(`<form data-form="geraet" ${device ? `data-rv="${device.row_version}"` : ''} novalidate><h2>Geräteangaben</h2>
     <div class="feld"><label for="g-id">ENAMS-ID</label><input id="g-id" name="enams_id" type="text" inputmode="numeric" value="${device ? esc(device.enams_id) : ''}"></div>
@@ -729,7 +692,7 @@ function deleteDialog(d, count) {
   openDialog(`<form data-form="loeschen" data-uid="${d.uid}" data-count="${count}" novalidate><h2>Eingriffe löschen</h2>
     <p><b>${count} Eingriffe</b> von ${esc(T.formatLogbookTime(d.start_utc))} bis ${d.end_utc ? esc(T.formatLogbookTime(d.end_utc)) : 'jetzt'} (Einsatz „${esc(d.location_name)}“) endgültig löschen?
     Das lässt sich nicht rückgängig machen. ${ui.local ? 'Frühere Exportdateien enthalten sie weiterhin.' : 'Sicherungen enthalten sie noch bis zu 30 Tage.'}</p>
-    <p>Einsatz, Werte der Einsatzfelder und Kategorien bleiben. <button class="btn ruhig klein" type="button" data-a="export-einsatz" data-uid="${d.uid}" data-fmt="json">vorher exportieren</button></p>
+    <p>Einsatz mit seinen Angaben und die Kategorien bleiben. <button class="btn ruhig klein" type="button" data-a="export-einsatz" data-uid="${d.uid}" data-fmt="json">vorher exportieren</button></p>
     <div id="l-fehler"></div>
     <div class="knoepfe"><button class="btn gefahr" type="submit">${count} Eingriffe endgültig löschen</button><button class="btn ruhig" type="button" data-a="schliessen">Abbrechen</button></div></form>`);
 }
@@ -836,6 +799,13 @@ async function readFileJson(input) {
 
 let mergeFile = null;
 
+// Gesamtexport bis App 0.2.1: Umfeld mit Verlauf, übernommen wird der Stand zu Beginn je Einsatz.
+function legacyNote(r) {
+  if (r.legacy_values_dropped === undefined) return '';
+  const n = r.legacy_values_dropped;
+  return `<p class="hinweis">Datei aus einer älteren Version der App: Je Einsatz wird das Umfeld zu Beginn übernommen.${n ? ` ${n} ${n === 1 ? 'spätere Änderung fällt' : 'spätere Änderungen fallen'} dabei weg.` : ''}</p>`;
+}
+
 async function mergeCheck(file) {
   mergeFile = file;
   const out = document.getElementById('z-ergebnis');
@@ -844,7 +814,7 @@ async function mergeCheck(file) {
     const c = r.counts;
     const recreatable = r.different.filter((x) => x.recreatable !== false);
     const fileRec = (x) => {
-      const key = { intervention: 'interventions', deployment: 'deployments', site_value: 'site_values', category: 'categories', device: 'device' }[x.table];
+      const key = { intervention: 'interventions', deployment: 'deployments', category: 'categories', device: 'device' }[x.table];
       const rec = key === 'device' ? file.device : (file[key] || []).find((y) => y.uid === x.uid);
       if (!rec) return '';
       if (x.table === 'intervention') return `${T.formatZone(rec.occurred_utc)}: ${rec.description}`;
@@ -852,7 +822,7 @@ async function mergeCheck(file) {
       if (x.table === 'category') return rec.name;
       return '';
     };
-    out.innerHTML = `<p><b>Geprüft, noch nichts gespeichert.</b> Neu: ${c.new} · gleich: ${c.same} · abweichend: ${c.different} · hier gelöscht: ${c.deleted_here}</p>
+    out.innerHTML = `<p><b>Geprüft, noch nichts gespeichert.</b> Neu: ${c.new} · gleich: ${c.same} · abweichend: ${c.different} · hier gelöscht: ${c.deleted_here}</p>${legacyNote(r)}
     ${c.different ? `<div class="banner"><p>${c.different} ${c.different === 1 ? 'Datensatz gibt' : 'Datensätze gibt'} es hier schon mit anderem Inhalt. Beim Zusammenführen bleiben die vorhandenen; die abweichenden Daten aus der Datei gehen verloren.</p>
       ${recreatable.length ? `<p><b>Sollen sie unter einer neuen Kennung neu angelegt werden?</b></p>
       <div class="unterschiede">${recreatable.map((x) => `<label><input type="checkbox" name="neu" value="${x.uid}"><span><b>${esc(TABLE_NAMES[x.table])}</b> ${esc(fileRec(x))}<br><span class="leise">abweichend: ${x.fields.map((k) => esc(FIELD_NAMES[k] || k)).join(', ')}</span></span></label>`).join('')}</div>
@@ -882,7 +852,7 @@ async function mergeApply(mode) {
     await render();
     document.getElementById('z-ergebnis').innerHTML = `<p class="ok"><b>Zusammengeführt.</b></p>
       <ul><li>übernommen: ${r.inserted}</li><li>übersprungen, weil gleich: ${r.skipped_same}</li><li>verworfen, weil abweichend: ${r.discarded_different}</li>
-      <li>neu angelegt: ${r.recreated.length}</li><li>hier gelöscht, übersprungen: ${r.counts.deleted_here}</li></ul>
+      <li>neu angelegt: ${r.recreated.length}</li><li>hier gelöscht, übersprungen: ${r.counts.deleted_here}</li></ul>${legacyNote(r)}
       ${r.rejected.length ? `<p><b>Nicht übernommen (${r.rejected.length}):</b></p><ul>${r.rejected.map((x) => `<li>${esc(TABLE_NAMES[x.table] || x.table)}: ${esc(REJECT_TEXT[x.code] || x.code)}</li>`).join('')}</ul>` : ''}`;
   } catch (e) {
     out.insertAdjacentHTML('beforeend', `<div class="fehlerkasten">${esc(errText(e))}</div>`);
@@ -935,12 +905,9 @@ document.addEventListener('click', async (ev) => {
       case 'einsatz-beenden-ok': { const f = b.closest('form'); f.dataset.endRunning = '1'; await submitDeployment(f); break; }
       case 'einsatz-nicht-beenden':
         document.getElementById('ei-rueckfrage').innerHTML = '<div class="hinweis warn">Nicht angelegt: Solange der laufende Einsatz nicht beendet ist, kann kein weiterer Einsatz beginnen.</div>'; break;
-      case 'einsatz-stornieren': {
-        const d = ui.deps.find((x) => x.uid === uid);
-        const n = d.values.filter((v) => !v.cancelled_utc).length;
-        cancelDialog('einsatz', uid, n ? ` Die ${n} aktiven Werte der Einsatzfelder werden mit storniert. Die Eingriffe bleiben, gehören dann aber zu keinem Einsatz mehr.` : '');
+      case 'einsatz-stornieren':
+        cancelDialog('einsatz', uid, ' Die Eingriffe bleiben, gehören dann aber zu keinem Einsatz mehr.');
         break;
-      }
       case 'einsatz-loeschen': {
         const d = await get(`/api/deployments/${uid}`);
         deleteDialog(d, d.intervention_count); break;
@@ -951,8 +918,6 @@ document.addEventListener('click', async (ev) => {
         const [d, cats] = await Promise.all([get(`/api/deployments/${uid}`), get('/api/categories')]);
         document.querySelector(`[data-dep-changes="${uid}"]`).innerHTML = changesHtml(d.changes, cats); break;
       }
-      case 'wert-neu': valueDialog(b.dataset.dep, b.dataset.feld); break;
-      case 'wert-storno': cancelDialog('wert', uid); break;
       case 'export-x': {
         const f = b.closest('form'); const r = ui.exportRange;
         r.from = f.von.value; r.to = f.bis.value; r.cancelled = f.storno.checked; r.history = f.historie.checked;
@@ -1018,7 +983,6 @@ document.addEventListener('change', async (ev) => {
   }
   if (t.dataset.change === 'tl-kat') { ui.tlCat = t.value; render(); }
   if (t.dataset.change === 'tl-tage') { ui.tlDays = Number(t.value); render(); }
-  if (t.dataset.change === 'stand-am') { ui.standAm = t.value; render(); }
   if (t.dataset.change === 'dep-storno') { ui.showCancelledDeps = t.checked; render(); }
   if (t.dataset.file) {
     const kind = t.dataset.file;
@@ -1032,7 +996,7 @@ document.addEventListener('change', async (ev) => {
         const r = await call('POST', '/api/import/full', { file: data });
         await render();
         const im = r.imported;
-        document.getElementById(outId).innerHTML = `<p class="ok">Übernommen: ${im.deployments} Einsätze, ${im.categories} Kategorien, ${im.interventions} Eingriffe.</p>`;
+        document.getElementById(outId).innerHTML = `<p class="ok">Übernommen: ${im.deployments} Einsätze, ${im.categories} Kategorien, ${im.interventions} Eingriffe.</p>${legacyNote(r)}`;
         return;
       }
       if (kind === 'nachtragen') {
@@ -1077,9 +1041,8 @@ document.addEventListener('submit', async (ev) => {
       }
       case 'storno': {
         const k = f.dataset.kind;
-        const path = { eingriff: '/api/interventions', einsatz: '/api/deployments', wert: '/api/site-values' }[k];
-        const body = { reason: f.grund ? f.grund.value : undefined };
-        if (k === 'einsatz') body.with_values = true;
+        const path = { eingriff: '/api/interventions', einsatz: '/api/deployments' }[k];
+        const body = { reason: f.grund.value };
         try {
           await call('POST', `${path}/${f.dataset.uid}/cancel`, body);
           closeDialog(); toast('Storniert'); render();
@@ -1103,20 +1066,6 @@ document.addEventListener('submit', async (ev) => {
           await call('PATCH', `/api/deployments/${f.dataset.uid}`, { row_version: Number(f.dataset.rv), end_utc: end });
           closeDialog(); toast('Einsatz beendet'); render();
         } catch (e) { showError('b-fehler', e); }
-        break;
-      }
-      case 'wert': {
-        const fld = ui.fields.find((x) => x.field_key === f.dataset.feld);
-        const value = readValue(fld, f.wert.value);
-        try {
-          if (value === undefined) throw new Error('Bitte einen Wert wählen („unbekannt“ ist erlaubt).');
-          const from = boundFromInputs(f.ab_datum.value, f.ab_zeit.value, 'start');
-          if (!from) throw new Error('Bitte „Gültig ab“ angeben.');
-          await call('POST', '/api/site-values', {
-            uid: f.dataset.uidNeu, deployment_uid: f.dataset.dep, field_key: fld.field_key, value, valid_from_utc: from, remark: f.bemerkung.value,
-          });
-          closeDialog(); toast('Wert gespeichert'); render();
-        } catch (e) { showError('w-fehler', e); }
         break;
       }
       case 'loeschen': {

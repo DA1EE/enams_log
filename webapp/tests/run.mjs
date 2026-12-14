@@ -27,7 +27,6 @@ import { isUuid } from '../js/uuid.js';
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
 const readJson = (p) => JSON.parse(readFileSync(p, 'utf8'));
-const catalog = readJson(join(root, 'site_fields.json'));
 const schemas = {
   full: readJson(join(root, 'schemas/enams-full-1.schema.json')),
   interventions: readJson(join(root, 'schemas/enams-interventions-1.schema.json')),
@@ -38,7 +37,7 @@ const fixtures = readJson(join(here, 'cases/_fixtures.json'));
 function makeBackend(clock) {
   return new LocalBackend({
     registry: new MemoryRegistry(), openStore: async () => new MemoryStore(), dropStore: async () => {},
-    catalog, schemas, now: () => clock.now,
+    schemas, now: () => clock.now,
   });
 }
 

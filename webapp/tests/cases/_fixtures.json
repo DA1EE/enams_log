@@ -19,14 +19,12 @@
     "longitude_deg": "11,6",
     "country": "DE",
     "central_transfer_allowed": false,
-    "values": {
-     "classification": "residential",
-     "solar_plant": "yes",
-     "wallbox": null,
-     "heat_pump": null,
-     "battery_storage": null,
-     "powerline": "no"
-    }
+    "classification": "residential",
+    "solar_plant": "yes",
+    "wallbox": null,
+    "heat_pump": null,
+    "battery_storage": null,
+    "powerline": "no"
    },
    "status": 201,
    "save": {

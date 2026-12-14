@@ -1,6 +1,6 @@
 # ENAMS-Eingriffsprotokoll und Gerätebuch – Architekturdokumentation
 
-Gliederung nach arc42 · Stand: 13.12.2026 · Entwurf, Version 0.33 · Änderungsverlauf am Ende des Dokuments
+Gliederung nach arc42 · Stand: 14.12.2026 · Entwurf, Version 0.34 · Änderungsverlauf am Ende des Dokuments
 
 **Kennzeichnung:** *(Entwurf)* = Vorschlag, nicht abgestimmt · *(prüfen)* = am Gerät zu prüfen (11.4) · OP-n = offener Punkt (11.3) · RI-n = Risiko (11.1) · TS-n = Lücke im Entwurf (11.2) · ADR-n = Entscheidung (9)
 
@@ -25,7 +25,7 @@ Anhänge (eigene Dateien):
 | Anhang | Inhalt |
 | --- | --- |
 | [A – Datenbankschema](anhang/A_Datenbankschema.md) | DDL, Trigger, Rechte, Zuordnung der Bezeichner bis 0.15 |
-| [B – Feldkatalog](anhang/B_Feldkatalog.md) | Startinhalt der Einsatzfelder |
+| [B – Umfeld des Standorts](anhang/B_Umfeld.md) | Angaben zum Umfeld eines Einsatzes: Werte und Anzeigetexte |
 | [C – Schnittstellen](anhang/C_Schnittstellen.md) | API, Exportformate, Schnittstellenvertrag, CSV-Format; JSON-Schemata in [anhang/schemas/](anhang/schemas/) |
 | [D – Testkatalog](anhang/D_Testkatalog.md) | Tests der App |
 | [E – Bestätigungsregel der Auswertung](anhang/E_Bestaetigungsregel_Auswertung.md) | wie die Auswertung Eingriffe mit Störbildern abgleicht |
@@ -56,7 +56,7 @@ Die Web-App läuft auf dem ENAMS-2.0-Gerät und hat zwei Teile:
 | F2 | Kategorie auswählen oder beim Erfassen neu anlegen | R3 |
 | F3 | Eingriffe korrigieren und stornieren, einzeln nie löschen; Änderungen nachvollziehbar. Die Eingriffe eines Einsatzes lassen sich jederzeit gesammelt löschen (R13) | 8.5 |
 | F4 | Eingriffe als Liste und als Zustandsverlauf „Kategorie über Tage“ anzeigen | 8.1.3, 8.10 |
-| F5 | Gerätebuch pflegen: Geräteangaben, Einsätze, Einsatzfelder mit Verlauf; „Stand am …“ | 8.3 |
+| F5 | Gerätebuch pflegen: Geräteangaben, Einsätze mit festen Angaben zu Standort und Umfeld | 8.3 |
 | F6 | Freigabe der zentralen Übertragung je Einsatz | 8.3.2, 8.9 |
 | F7 | Export beider Teile als JSON/CSV für die Auswertung, mit formalem Vertrag; wahlweise für einen Zeitraum oder für einen einzelnen Einsatz | 6.8, 8.13, Anhang C |
 | F8 | Mehrere Personen erfassen gleichzeitig, auch am Handy, ohne Anmeldung | 8.7, 8.8, 8.10 |
@@ -136,7 +136,7 @@ Dieses Dokument ist ohne die folgenden Dokumente lesbar. Verweise wie „(AUFTRA
 ### 2.3 Konventionen
 
 - **Datenmodell und alle technischen Bezeichner englisch:** Tabellen, Spalten, Aufzählungswerte, Feldschlüssel, API-Pfade, JSON-Felder der Exporte, Konfigurationsschlüssel, Python-Pakete. Schreibweise `snake_case`, API-Pfade mit Bindestrich.
-- **Alle Anzeigetexte deutsch:** Seiten, Beschriftungen, Meldungen, Fehlertexte der API (`error`), Beschriftungen der Einsatzfelder (`label`). Die vom Nutzer sichtbare Adresse bleibt `/eingriffe/`.
+- **Alle Anzeigetexte deutsch:** Seiten, Beschriftungen, Meldungen, Fehlertexte der API (`error`), Beschriftungen der Auswahlwerte (z. B. Einordnung „Wohngebiet (residential)“). Die vom Nutzer sichtbare Adresse bleibt `/eingriffe/`.
 - Zuordnung der deutschen Begriffe zu den englischen Bezeichnern: Glossar (12) und Anhang A.
 - Zeitformat nach außen: `YYYY-MM-DDTHH:MM:SSZ`, immer UTC.
 - Jeder Datensatz wird über seine `uid` (UUID) angesprochen; es gibt keine fortlaufenden IDs.
@@ -168,8 +168,8 @@ Dieses Dokument ist ohne die folgenden Dokumente lesbar. Verweise wie „(AUFTRA
 
 | Partner | Eingabe an die App | Ausgabe der App |
 | --- | --- | --- |
-| Verantwortlicher der lokalen Messstelle | Freigabe der zentralen Übertragung je Einsatz; Eingriffe, Korrekturen, Stornos *(Entwurf)*; Angaben zum Standort (Werte der Einsatzfelder) *(Entwurf)* | Listen, Zustandsverlauf, Gerätebuch |
-| Stationsbetreiber | Geräteangaben; Einsätze anlegen, beenden, korrigieren (Standort, Zeitraum); Umgang mit Daten außerhalb der Einsätze; Gesamtexport und -import (Gerätetausch, Neuaufspielen) | Gerätebuch, „Stand am …“, Gesamtexport |
+| Verantwortlicher der lokalen Messstelle | Freigabe der zentralen Übertragung je Einsatz; Eingriffe, Korrekturen, Stornos *(Entwurf)*; Angaben zum Umfeld des Standorts *(Entwurf)* | Listen, Zustandsverlauf, Gerätebuch |
+| Stationsbetreiber | Geräteangaben; Einsätze anlegen, beenden, korrigieren (Standort, Zeitraum); Umgang mit Daten außerhalb der Einsätze; Gesamtexport und -import (Gerätetausch, Neuaufspielen) | Gerätebuch, Gesamtexport |
 | Auswertung `enams` | – | Export Eingriffe, Export Gerätebuch (Anhang C) |
 | zentraler ENAMS-Server | – | künftig Daten freigegebener Einsätze; Weg offen (OP-3) |
 | ENAMS-Software | – | – (keine Schnittstelle; App greift nie auf deren Tabellen zu) |
@@ -214,7 +214,7 @@ Dieses Dokument ist ohne die folgenden Dokumente lesbar. Verweise wie „(AUFTRA
 | Betrieb ohne Pi und ohne Administrator | Browser-Version als installierbare Web-App; Daten im Browser; Austausch über die Exportdateien | 7.5, 8.15 |
 | Daten aus mehreren Geräten oder aus der Browser-Version übernehmen | Zusammenführen über `uid`: vorhandene Datensätze gewinnen, Abweichungen werden gemeldet und können unter neuer `uid` angelegt werden | 8.12.1 |
 | Gleiches Verhalten beider Umsetzungen | gemeinsame Testfälle aus Anhang D gegen Pi- und Browser-Version | 8.14 |
-| Erweiterbares Gerätebuch | Einsatzfelder als Konfiguration (Feldkatalog), keine Schemaänderung für neue Felder | 8.3.2 |
+| Einfaches Gerätebuch | Umfeld des Standorts als feste Angaben des Einsatzes, ohne Verlauf; ändert sich etwas, beginnt ein neuer Einsatz (ADR-77) | 8.3.2 |
 
 ---
 
@@ -254,7 +254,7 @@ Lizenzen der Abhängigkeiten (Flask BSD-3-Clause, Waitress ZPL 2.1, PyMySQL MIT)
 
 | Baustein (Python-Paket `interventions`) | Verantwortung |
 | --- | --- |
-| `interventions.server` | Start: Konfiguration lesen, Schemaversion prüfen, Feldkatalog abgleichen, Waitress starten (6.7) |
+| `interventions.server` | Start: Konfiguration lesen, Schemaversion prüfen, Waitress starten (6.7) |
 | `interventions.access` | Zugriffsprüfung: Adresse des Clients in einem direkt angeschlossenen Netz oder Loopback (8.7) |
 | `interventions.web` | liefert die gemeinsame Oberfläche (5.4) als statische Dateien aus, dazu `variant.json` mit `{"backend": "http"}` |
 | `interventions.api` | JSON-Endpunkte (Anhang C), einheitliches Fehlerformat |
@@ -262,11 +262,10 @@ Lizenzen der Abhängigkeiten (Flask BSD-3-Clause, Waitress ZPL 2.1, PyMySQL MIT)
 | `interventions.db` | Verbindung über Unix-Socket, Sitzungseinstellungen, eine Transaktion je Anfrage; einziger Baustein mit SQL |
 | `interventions.clock` | einzige Quelle für „jetzt“ (UTC), Zeitformat, NTP-Status |
 | `interventions.export` | Exporte JSON und CSV, Gesamtexport und -import (8.12) |
-| `interventions.site_fields` | Feldkatalog `site_fields.json` lesen, mit `site_field` abgleichen |
 | `interventions.backup` | tägliche Sicherung als Gesamtexport (8.12) |
 | `interventions.migrate` | Migrationen ausführen (nur Administrator) |
 
-Weitere Dateien: `migrations/` (SQL), `site_fields.json`, `ui/` (die gemeinsame Oberfläche aus 5.4, mit deutschen Anzeigetexten und CSS mit allen Farben als Variablen), `schemas/` (JSON-Schemata der Exporte), `tools/delete_deployment.sql`, `install.sh`, Dienst- und Apache-Konfiguration (7).
+Weitere Dateien: `migrations/` (SQL), `ui/` (die gemeinsame Oberfläche aus 5.4, mit deutschen Anzeigetexten und CSS mit allen Farben als Variablen), `schemas/` (JSON-Schemata der Exporte), `tools/delete_deployment.sql`, `install.sh`, Dienst- und Apache-Konfiguration (7).
 
 Abhängigkeitsregel: `api` ruft `domain` und `export`; diese nutzen `db` und `clock`. `web` liefert nur Dateien. `domain` kennt Flask nicht. Zustandsverlauf und Diagramm erzeugt die Oberfläche im Browser (5.4).
 
@@ -279,11 +278,9 @@ Abhängigkeitsregel: `api` ruft `domain` und `export`; diese nutzen `db` und `cl
 | `intervention` | Eingriff | Zeitpunkt, Unsicherheit, Schaltung, Beschreibung, Storno, Versionszähler |
 | `change_log` | Änderungsprotokoll | jede Korrektur und jedes Storno je Feld, gruppiert je Vorgang |
 | `device` | Geräteangaben | genau ein Datensatz |
-| `deployment` | Einsatz | Zeitraum, Standort, Freigabe, Storno, Versionszähler |
-| `site_field` | Einsatzfeld (Katalog) | Feldkatalog mit deutscher Beschriftung |
-| `site_value` | Wert eines Einsatzfelds | Wert mit Gültigkeit ab Zeitpunkt |
+| `deployment` | Einsatz | Zeitraum, Standort, Umfeld (Einordnung, Solaranlage, Wallbox, Wärmepumpe, Batteriespeicher, Powerline-Adapter), Freigabe, Storno, Versionszähler |
 
-Alle Datensätze haben eine `uid` (UUID) als Primärschlüssel; nur `site_field` hat den Feldschlüssel `field_key` als Primärschlüssel. Beziehungen: `intervention` → `category`; `site_value` → `deployment`, `site_field`. Zwischen `intervention` und `deployment` gibt es keinen Fremdschlüssel; die Zuordnung wird aus dem Zeitraum abgeleitet (8.1.1). DDL, Trigger und Rechte: Anhang A.
+Alle Datensätze haben eine `uid` (UUID) als Primärschlüssel. Einzige Beziehung: `intervention` → `category`. Zwischen `intervention` und `deployment` gibt es keinen Fremdschlüssel; die Zuordnung wird aus dem Zeitraum abgeleitet (8.1.1). DDL, Trigger und Rechte: Anhang A.
 
 ### 5.4 Gemeinsame Oberfläche und Bausteine der Browser-Version *(Entwurf)*
 
@@ -315,10 +312,10 @@ Browser (iPhone, Android, PC) – installierte Web-App, läuft offline
 | `views.js` | Zustandsverlauf und SVG „Kategorie über Tage“ |
 | `persist.js` | dauerhafte Speicherung anfragen, Status und Hinweis (8.15) |
 | `sw.js`, `manifest.webmanifest`, Symbole | Service Worker (Dateien für den Offline-Betrieb), Installierbarkeit |
-| `site_fields.json`, `schemas/` | dieselben Dateien wie in der Pi-Version |
+| `schemas/` | dieselben Dateien wie in der Pi-Version |
 | `tests/` | gemeinsame Testfälle als Daten und Läufer für die Browser-Version (8.14); wird nicht ausgeliefert |
 
-Umsetzung: Ordner `webapp/` des Projekts, Browser-Version 0.2.1 (13.12.2026); Aufbau, Tests und Auslieferung in `webapp/README.md`.
+Umsetzung: Ordner `webapp/` des Projekts, Browser-Version 0.3.0 (14.12.2026); Aufbau, Tests und Auslieferung in `webapp/README.md`.
 
 Es gibt **eine Oberfläche für alle Varianten** (Festlegung 13.12.2026, ADR-69). Sie spricht ihre Daten nur über `api.js` an. Welche API dahinter steht, sagt die Datei `variant.json`, die mit der Oberfläche ausgeliefert wird:
 
@@ -329,7 +326,7 @@ Es gibt **eine Oberfläche für alle Varianten** (Festlegung 13.12.2026, ADR-69)
 
 Über den Pi (HTTP ohne TLS) gibt es keinen Service Worker und keine Installation; die Pi-Version braucht ohnehin die Verbindung zum Pi.
 
-Reines JavaScript ohne Framework, ohne Build-Kette und ohne Bibliotheken zur Laufzeit. Gemeinsam mit der Pi-Version sind die ganze Oberfläche, Feldkatalog, JSON-Schemata, Exportformate und die Testfälle (8.14); nur die Regeln gibt es zweimal, in Python und in JavaScript (RI-18).
+Reines JavaScript ohne Framework, ohne Build-Kette und ohne Bibliotheken zur Laufzeit. Gemeinsam mit der Pi-Version sind die ganze Oberfläche, JSON-Schemata, Exportformate und die Testfälle (8.14); nur die Regeln gibt es zweimal, in Python und in JavaScript (RI-18).
 
 ---
 
@@ -356,28 +353,29 @@ Reines JavaScript ohne Framework, ohne Build-Kette und ohne Bibliotheken zur Lau
 
 ### 6.4 Neuer Einsatz, während ein Einsatz läuft (G2a)
 
-1. Der Stationsbetreiber füllt den neuen Einsatz aus, mit Startwerten aller Pflichtfelder (G3) und der Pflichtfrage zur Freigabe (G12). Die Freigabe ist die Entscheidung des Verantwortlichen der lokalen Messstelle; sie muss beim Anlegen vorliegen.
+1. Der Stationsbetreiber füllt den neuen Einsatz aus, mit allen Angaben zum Umfeld (G3) und der Pflichtfrage zur Freigabe (G12). Die Freigabe ist die Entscheidung des Verantwortlichen der lokalen Messstelle; sie muss beim Anlegen vorliegen.
 2. Läuft ein Einsatz (`end_utc` leer) mit früherem Beginn, fragt die Oberfläche: „Der Einsatz … läuft noch. Soll er zum … beendet werden?“. Die API antwortet auf `POST /api/deployments` ohne `"end_running": true` mit 409 (`deployment_running`) und nennt den laufenden Einsatz.
-3. Mit Zustimmung in **einer Transaktion**: `end_utc` des laufenden Einsatzes = neuer Beginn, Zeile in `change_log`; der Trigger weist ab, wenn der laufende Einsatz aktive Werte ab dem neuen Beginn hat (G5). Dann `INSERT` des neuen Einsatzes (Trigger prüft G2) und der Startwerte in `site_value`.
+3. Mit Zustimmung in **einer Transaktion**: `end_utc` des laufenden Einsatzes = neuer Beginn, Zeile in `change_log`. Dann `INSERT` des neuen Einsatzes (Trigger prüft G2).
 4. Ohne Zustimmung, oder wenn eine Prüfung scheitert, wird nichts gespeichert; die Meldung nennt den Grund. Ändert sich „Von“ nach der Rückfrage, wird erneut gefragt.
 
-### 6.5 Zeitraum eines Einsatzes korrigieren (G13, G14)
+### 6.5 Zeitraum eines Einsatzes korrigieren (G14)
 
 1. `PATCH /api/deployments/{uid}` mit neuem Beginn und/oder Ende und `row_version`.
-2. Ändert sich der Beginn: in einer Transaktion zuerst die aktiven Werte stornieren, die ab dem alten Beginn galten; dann den Einsatz ändern (Trigger prüft G2 und dass alle übrigen aktiven Werte im neuen Zeitraum liegen); dann dieselben Werte ab dem neuen Beginn neu erfassen. Alles steht in `change_log` unter einer `change_set_uid`.
-3. Liegen danach andere aktive Werte außerhalb des Zeitraums, wird die Korrektur abgewiesen, mit Hinweis auf Stornieren im Verlauf.
-4. Eingriffe werden nicht verändert. Fallen sie aus dem Zeitraum, gehören sie zu keinem Einsatz mehr und werden nie zentral übertragen (R12).
+2. Der Trigger prüft G2. Je geändertem Feld eine Zeile in `change_log`, alle mit derselben `change_set_uid` (R7). Die Angaben zum Umfeld gelten weiter für den ganzen, neuen Zeitraum.
+3. Eingriffe werden nicht verändert. Fallen sie aus dem Zeitraum, gehören sie zu keinem Einsatz mehr und werden nie zentral übertragen (R12).
 
-### 6.6 Neuer Wert eines Einsatzfelds
+### 6.6 Umfeld eines Einsatzes ändern oder korrigieren (G8, ADR-77)
 
-`POST /api/site-values` prüft G4; der Trigger prüft G5. Der Unique-Schlüssel `uq_site_value_active` verhindert zwei aktive Werte mit gleichem Beginn. Ein falscher Wert wird storniert und neu erfasst, nie geändert (G8, Trigger).
+Die Angaben zum Umfeld gelten für den ganzen Einsatz.
+
+- **Das Umfeld ändert sich** (z. B. neue Wallbox): Der Stationsbetreiber legt einen neuen Einsatz ab diesem Zeitpunkt an, mit denselben Angaben zum Standort und dem neuen Umfeld; der laufende endet auf Rückfrage zum neuen Beginn (6.4).
+- **Eine Angabe war falsch:** `PATCH /api/deployments/{uid}` wie bei Standort oder Land; die App prüft G4 und schreibt je geänderter Angabe eine Zeile in `change_log`.
 
 ### 6.7 Start der App
 
 1. Konfiguration lesen; Verbindung über den Unix-Socket; Sitzungseinstellungen setzen (8.4). Ist die Datenbank nicht erreichbar, beendet sich die App mit Fehler; systemd startet sie nach 10 s neu (Variante A).
 2. `schema_version` lesen; ist das Schema älter als erwartet, startet die App nicht (Verhalten bei neuerem Schema: OP-22).
-3. Feldkatalog `site_fields.json` mit `site_field` abgleichen: anlegen, ändern, nie löschen; entfallene Felder `active = 0`.
-4. Netze der Schnittstellen ermitteln (8.7); Waitress mit einem Arbeits-Thread starten.
+3. Netze der Schnittstellen ermitteln (8.7); Waitress mit einem Arbeits-Thread starten.
 
 ### 6.8 Export für die Auswertung
 
@@ -385,7 +383,7 @@ Reines JavaScript ohne Framework, ohne Build-Kette und ohne Bibliotheken zur Lau
 2. Die App liefert JSON (oder CSV) nach dem Vertrag in Anhang C: Formatkennung, Station (`device.enams_id`), App- und Schemaversion; je Eingriff der abgeleitete Einsatz und die Freigabe; stornierte Datensätze nur auf Anforderung.
 3. Die Auswertung prüft die Formatkennung, legt den Export unverändert ins Rohdaten-ZIP und protokolliert Prüfsumme und Abrufzeit (3.3).
 
-**Export für einen einzelnen Einsatz** (z. B. Bericht nur zu diesem Einsatz): statt `from`/`to` der Parameter `deployment_uid`, in beiden Exporten. Die App setzt `period` auf den Zeitraum des Einsatzes (laufender Einsatz: bis zum Zeitpunkt des Exports) und liefert genau die Eingriffe, die diesem Einsatz zugeordnet sind (8.1.1), bzw. nur diesen Einsatz mit seinen Werten. In der Oberfläche: Gerätebuch → Einsatz → „Eingriffe exportieren“ (JSON oder CSV) und „Gerätebuch dieses Einsatzes exportieren“ (Festlegung 13.12.2026: der Bericht braucht Standort und Einordnung des Einsatzes). Format und Formatkennung bleiben gleich; der Export trägt zusätzlich `deployment_uid` (Anhang C).
+**Export für einen einzelnen Einsatz** (z. B. Bericht nur zu diesem Einsatz): statt `from`/`to` der Parameter `deployment_uid`, in beiden Exporten. Die App setzt `period` auf den Zeitraum des Einsatzes (laufender Einsatz: bis zum Zeitpunkt des Exports) und liefert genau die Eingriffe, die diesem Einsatz zugeordnet sind (8.1.1), bzw. nur diesen Einsatz mit seinen Angaben. In der Oberfläche: Gerätebuch → Einsatz → „Eingriffe exportieren“ (JSON oder CSV) und „Gerätebuch dieses Einsatzes exportieren“ (Festlegung 13.12.2026: der Bericht braucht Standort und Einordnung des Einsatzes). Format und Formatkennung bleiben gleich; der Export trägt zusätzlich `deployment_uid` (Anhang C).
 
 ### 6.9 Uhrprüfung
 
@@ -464,7 +462,7 @@ systemctl enable --now enams-interventions.service enams-interventions-backup.ti
 
 | Pfad | Inhalt |
 | --- | --- |
-| `/opt/enams-interventions/` | Code (Paket `interventions`), Feldkatalog, JSON-Schemata |
+| `/opt/enams-interventions/` | Code (Paket `interventions`), JSON-Schemata |
 | `/etc/enams-interventions/config.json` | Adresse/Port, Datenbank, Toleranzen (die Stationsnummer steht in den Geräteangaben) |
 | `/var/lib/enams-interventions/` | Sicherungen (`backup/`) |
 
@@ -567,7 +565,7 @@ Code in `/opt` tauschen, Migrationen ausführen (8.4.4), Dienst neu starten – 
   - iPhone: in Safari öffnen, „Teilen → Zum Home-Bildschirm“. **Zuerst installieren, dann erfassen:** Die installierte Web-App hat unter iOS einen eigenen Speicher, getrennt von Safari; in Safari Erfasstes ist dort nicht sichtbar (RI-17).
   - Android, PC: „Installieren“ im Browsermenü bzw. in der Adressleiste.
 - **Offline:** Der Service Worker legt alle Dateien beim ersten Aufruf ab. Danach läuft die App ohne Netz.
-- **Updates:** Bei bestehender Verbindung lädt der Service Worker neue Dateien im Hintergrund; die App zeigt „Neue Version verfügbar – neu laden“. Ändert sich das Datenmodell, baut die App die IndexedDB beim ersten Start der neuen Version um (Versionsnummer der IndexedDB). Vorher legt sie einen Gesamtexport zum Herunterladen nahe *(Entwurf)*.
+- **Updates:** Bei bestehender Verbindung lädt der Service Worker neue Dateien im Hintergrund; die App zeigt „Neue Version verfügbar – neu laden“. Ändert sich das Datenmodell, baut die App die IndexedDB beim ersten Start der neuen Version um (Versionsnummer der IndexedDB). Vorher legt sie einen Gesamtexport zum Herunterladen nahe *(Entwurf, noch nicht umgesetzt)*. Bisher ein Umbau: App 0.3.0 (IndexedDB-Version 2) übernimmt je Einsatz das Umfeld zu Beginn in den Einsatz; spätere Werte und die Protokollzeilen der Werte entfallen (ADR-77).
 - **Übergang zur Pi-Version:** Gesamtexport aus der Browser-Version, in der Pi-Version „Daten übernehmen“ (leere Datenbank) oder „Daten zusammenführen“ (8.12.1).
 
 ---
@@ -581,9 +579,9 @@ Code in `/opt` tauschen, Migrationen ausführen (8.4.4), Dienst neu starten – 
 - **Eingriff** (`intervention`): Handlung in der Umgebung zu einem Zeitpunkt, mit Beschreibung, genau einer Kategorie, optionaler Schaltung und Zeitunsicherheit.
 - **Kategorie** (`category`): steht für eine Vermutung über eine Störquelle („die Wallbox stört“). Die Auswertung prüft alle Eingriffe einer Kategorie gemeinsam (Anhang E).
 - **Schaltung** (`switching`: `on`, `off`, `undefined`; angezeigt als ein, aus, undefiniert): beschreibt die Handlung, nicht die Wirkung. Ob „ein“ ein Störbild startet oder beendet, ermittelt die Auswertung je Kategorie aus den Daten.
-- **Einsatz** (`deployment`): Standortzeitraum des Geräts mit festen Angaben; **Einsatzfelder** (`site_field`, `site_value`) beschreiben das Umfeld mit Verlauf (8.3).
+- **Einsatz** (`deployment`): Standortzeitraum des Geräts mit festen Angaben, darunter das **Umfeld** des Standorts (Einordnung, Solaranlage, Wallbox, Wärmepumpe, Batteriespeicher, Powerline-Adapter); es gilt für den ganzen Einsatz (8.3).
 - Eingriffe gehören zeitlich zu einem Einsatz; die Zuordnung wird abgeleitet (Zeitpunkt im Einsatzzeitraum), nicht gespeichert. **Eingriffe außerhalb eines Einsatzes sind erlaubt**; für sie gibt es keine Freigabe der zentralen Übertragung (R12). Wie mit ihnen sonst umzugehen ist (z. B. aufbewahren, für eigene Auswertungen nutzen), entscheidet der Stationsbetreiber als Eigentümer des Geräts (1.3).
-- Gerätebuch beschreibt **Zustände** („Wallbox: ja ab 16.11.“), Eingriffe beschreiben **Handlungen** („Ladevorgang gestartet 15:00“).
+- Gerätebuch beschreibt **Zustände** („Wallbox: ja“ während des Einsatzes), Eingriffe beschreiben **Handlungen** („Ladevorgang gestartet 15:00“).
 - Wartung am Gerät (Antenne versetzt, Kabel getauscht) kann als Eingriff mit eigener Kategorie erfasst werden; ein separates Freitext-Logbuch ist nicht vorgesehen (OP-4).
 
 #### 8.1.2 Gegenereignisse
@@ -624,7 +622,7 @@ Die Auswertung verwendet diesen Zustandsverlauf **nicht**; sie arbeitet mit den 
 | R10 | Die `uid` eines neuen Datensatzes darf der Client vorgeben. Gleiche `uid` mit gleichem Inhalt: nichts wird neu angelegt, Antwort wie beim ersten Mal; gleiche `uid` mit anderem Inhalt: 409 (`uid_conflict`), nichts gespeichert | Primärschlüssel, App |
 | R11 | Korrekturen senden den `row_version` des geladenen Stands; weicht er ab, 409 (`version_conflict`), nichts gespeichert | Trigger, App |
 | R12 | Eingriffe außerhalb jedes Einsatzes sind zulässig und werden nie zentral übertragen | App, Export |
-| R13 | Die Eingriffe eines Einsatzes lassen sich gesammelt und endgültig löschen: alle Eingriffe mit `occurred_utc` im Zeitraum des Einsatzes, auch stornierte, mit ihren Zeilen in `change_log`. Jederzeit möglich, auch bei einem laufenden Einsatz (Festlegung 13.12.2026); dann alle Eingriffe ab Beginn, später erfasste bleiben. Nicht bei einem stornierten Einsatz; nur, wenn die bestätigte Anzahl noch stimmt. Es bleiben in `change_log` eine Zeile `interventions_deleted` mit Zeitpunkt und Anzahl beim Einsatz und je gelöschtem Eingriff eine Zeile `deleted` mit seiner `uid`, ohne Inhalte (Festlegung 13.12.2026); beim Zusammenführen werden so gelöschte Eingriffe übersprungen (8.12.1). Einsatz, Werte und Kategorien bleiben | Prozedur `delete_deployment_interventions` (einziges Löschrecht der App) |
+| R13 | Die Eingriffe eines Einsatzes lassen sich gesammelt und endgültig löschen: alle Eingriffe mit `occurred_utc` im Zeitraum des Einsatzes, auch stornierte, mit ihren Zeilen in `change_log`. Jederzeit möglich, auch bei einem laufenden Einsatz (Festlegung 13.12.2026); dann alle Eingriffe ab Beginn, später erfasste bleiben. Nicht bei einem stornierten Einsatz; nur, wenn die bestätigte Anzahl noch stimmt. Es bleiben in `change_log` eine Zeile `interventions_deleted` mit Zeitpunkt und Anzahl beim Einsatz und je gelöschtem Eingriff eine Zeile `deleted` mit seiner `uid`, ohne Inhalte (Festlegung 13.12.2026); beim Zusammenführen werden so gelöschte Eingriffe übersprungen (8.12.1). Einsatz und Kategorien bleiben | Prozedur `delete_deployment_interventions` (einziges Löschrecht der App) |
 
 **Gerätebuch**
 
@@ -632,18 +630,18 @@ Die Auswertung verwendet diesen Zustandsverlauf **nicht**; sie arbeitet mit den 
 | --- | --- | --- |
 | G1 | Geräteangaben: genau ein Datensatz je Datenbestand; ein Datenbestand gehört zu genau einem Gerät (ADR-73); jede Änderung schreibt eine Zeile je Feld in `change_log` | UNIQUE/CHECK auf `singleton`, App |
 | G2 | Aktive Einsätze **desselben Geräts** überlappen sich nicht; Einsätze verschiedener Geräte dürfen sich überschneiden (Festlegung 13.12.2026). Weil ein Datenbestand zu genau einem Gerät gehört (G1), liegen Einsätze verschiedener Geräte in verschiedenen Datenbeständen (ADR-73) | Trigger `deployment_bi`/`deployment_bu`, ein Arbeits-Thread (8.8) |
-| G2a | Neuer Einsatz, während ein Einsatz läuft (`end_utc` leer) und dieser **früher** begonnen hat: Die App fragt nach, ob der laufende Einsatz zum Beginn des neuen beendet werden soll. Bei Zustimmung setzt sie in **derselben Transaktion** zuerst `end_utc` des laufenden Einsatzes (Eintrag in `change_log`) und legt dann den neuen an; G2 bleibt damit erfüllt. Ohne Zustimmung wird nichts gespeichert. Nicht möglich, wenn der laufende Einsatz Werte hat, die erst ab dem neuen Beginn gelten (G5), oder wenn der neue Beginn nicht nach dem Beginn des laufenden liegt; dann Fehlermeldung mit Grund. Überschneidungen mit abgeschlossenen Einsätzen werden weiter abgewiesen | App, Trigger |
-| G3 | Beim Anlegen eines Einsatzes werden in derselben Transaktion Werte für alle Pflichtfelder ab Beginn erfasst; „unbekannt“ ist ausdrücklich wählbar | App |
-| G4 | Wert passt zu Typ und Auswahlliste; `yes_no` als `yes`/`no` (angezeigt ja/nein); Zahlen mit Punkt als Dezimaltrenner (Eingabe mit Komma wird umgewandelt) | App |
-| G5 | Aktive Werte liegen im Zeitraum ihres Einsatzes (`valid_from_utc` ≥ Beginn und < Ende) | Trigger `site_value_bi`, `deployment_bu` |
-| G6 | Ein **reines Datum** (ohne Uhrzeit) gilt als Kalendertag in **UTC**, ohne Umrechnung aus der Ortszeit: als Beginn (Von, gültig ab, `from`) `YYYY-MM-DDT00:00:00Z`, als Ende (Bis, `to`) `YYYY-MM-DDT23:59:59Z` desselben Tages. Das Ende ist wie jedes Ende ausschließlich (G5, Trigger): Die letzte Sekunde des Tages gehört zu keinem Einsatz; Bis 30.11. und Von 01.12. schließen ohne Überschneidung aneinander an (Festlegung 13.12.2026) | App (Browser), API |
+| G2a | Neuer Einsatz, während ein Einsatz läuft (`end_utc` leer) und dieser **früher** begonnen hat: Die App fragt nach, ob der laufende Einsatz zum Beginn des neuen beendet werden soll. Bei Zustimmung setzt sie in **derselben Transaktion** zuerst `end_utc` des laufenden Einsatzes (Eintrag in `change_log`) und legt dann den neuen an; G2 bleibt damit erfüllt. Ohne Zustimmung wird nichts gespeichert. Nicht möglich, wenn der neue Beginn nicht nach dem Beginn des laufenden liegt; dann Fehlermeldung mit Grund. Überschneidungen mit abgeschlossenen Einsätzen werden weiter abgewiesen | App, Trigger |
+| G3 | Beim Anlegen eines Einsatzes wird jede Angabe zum Umfeld ausdrücklich gewählt; „unbekannt“ ist zulässig | App |
+| G4 | Angaben zum Umfeld nur aus ihrer Auswahl: Einordnung `rural`, `residential`, `city`; die übrigen `yes`, `no` (angezeigt ja, nein); jeweils `NULL` = unbekannt (Anhang B) | `ENUM`, App |
+| G5 | *entfällt* (0.34, ADR-77; bisher: aktive Werte liegen im Zeitraum ihres Einsatzes) | – |
+| G6 | Ein **reines Datum** (ohne Uhrzeit) gilt als Kalendertag in **UTC**, ohne Umrechnung aus der Ortszeit: als Beginn (Von, `from`) `YYYY-MM-DDT00:00:00Z`, als Ende (Bis, `to`) `YYYY-MM-DDT23:59:59Z` desselben Tages. Das Ende ist wie jedes Ende ausschließlich (8.1.1): Die letzte Sekunde des Tages gehört zu keinem Einsatz; Bis 30.11. und Von 01.12. schließen ohne Überschneidung aneinander an (Festlegung 13.12.2026) | App (Browser), API |
 | G7 | Land wird in Großbuchstaben gespeichert | CHECK, App |
-| G8 | Werte werden nicht geändert, nur storniert und neu erfasst; feste Angaben eines Einsatzes dürfen korrigiert werden (protokolliert in `change_log`) | Trigger `site_value_bu`, App |
-| G9 | Ein Einsatz mit aktiven Werten ist erst stornierbar, wenn seine Werte storniert sind. Mit `"with_values": true` storniert die API zuerst die Werte und dann den Einsatz, in einer Transaktion (ADR-75) | Trigger `deployment_bu`, App |
-| G10 | Gültiger Wert zu Zeitpunkt t: aktiver Wert mit dem größten `valid_from_utc ≤ t` | Abfrage |
+| G8 | Die festen Angaben eines Einsatzes, auch das Umfeld, gelten für seinen ganzen Zeitraum; einen Verlauf innerhalb eines Einsatzes gibt es nicht. Sie dürfen korrigiert werden (protokolliert in `change_log`) | Schema, App |
+| G9 | *entfällt* (0.34, ADR-77; bisher: Storno eines Einsatzes erst ohne aktive Werte) | – |
+| G10 | *entfällt* (0.34, ADR-77; bisher: gültiger Wert zu einem Zeitpunkt) | – |
 | G11 | Koordinaten: Eingabe (Komma oder Punkt, beliebig viele Stellen) wird vor jeder weiteren Verarbeitung kaufmännisch auf 0,1° gerundet (`Decimal.quantize(Decimal('0.1'), ROUND_HALF_UP)`). Der ungerundete Wert wird weder gespeichert noch protokolliert noch an den Browser zurückgegeben | App; Spaltentyp `DECIMAL(3,1)`/`DECIMAL(4,1)` als zweite Sperre |
 | G12 | `central_transfer_allowed` muss beim Anlegen ausdrücklich gewählt werden; Änderungen werden protokolliert | `NOT NULL` ohne DEFAULT, App |
-| G13 | Wird der Beginn eines Einsatzes korrigiert, verschiebt die App die Werte, die ab dem alten Beginn galten, auf den neuen Beginn (Storno und Neuerfassung, ein Vorgang in `change_log`). Liegen andere aktive Werte danach außerhalb des Zeitraums, wird die Korrektur abgewiesen *(Entwurf)* | App, Trigger |
+| G13 | *entfällt* (0.34, ADR-77; bisher: Startwerte bei Korrektur des Beginns verschieben) | – |
 | G14 | Eine Korrektur des Einsatzzeitraums ändert keine Eingriffe | App |
 
 ### 8.3 Gerätebuch
@@ -665,48 +663,48 @@ Bisher eine Tabelle `ENAMS_Gerätebuch.ods` je Gerät (ein Blatt, Kopf mit Gerä
 | Zeile | Breitengrad, Längengrad | in der Vorlage mit 3 Nachkommastellen | `deployment.latitude_deg`, `longitude_deg`, auf 0,1° gerundet (49,9 / 11,6) |
 | neu | – | – | `deployment.central_transfer_allowed` (Freigabe ja/nein) |
 | Zeile | Land | DE | `deployment.country` (ISO 3166-1 Alpha-2) |
-| Zeile | Einordnung (rural/residential/city) | residential | Einsatzfeld `classification`, mit Verlauf |
-| Zeile | Solaranlage | Ja | Einsatzfeld `solar_plant`, mit Verlauf |
-| neu | – | – | Einsatzfelder `wallbox`, `heat_pump`, `battery_storage`, `powerline`, mit Verlauf |
+| Zeile | Einordnung (rural/residential/city) | residential | `deployment.classification` |
+| Zeile | Solaranlage | Ja | `deployment.solar_plant` |
+| neu | – | – | `deployment.wallbox`, `heat_pump`, `battery_storage`, `powerline` |
 
 Was die App gegenüber der Tabelle verbessert:
 
-- Ändert sich während eines Einsatzes etwas (z. B. Wallbox neu), musste bisher eine neue Zeile und damit ein neuer Einsatz entstehen. In der App bekommt das Feld einen neuen Wert ab Datum; der Einsatz bleibt.
+- Ändert sich das Umfeld (z. B. Wallbox neu), beginnt wie in der Vorlage ein neuer Einsatz (eine neue Zeile). Die App beendet den laufenden dabei auf Rückfrage zum neuen Beginn (G2a, ADR-77).
 - Von/Bis waren reine Datumsangaben ohne Zeitzone. In der App sind es Zeitpunkte in UTC; ein reines Datum bedeutet als Beginn 00:00:00 UTC, als Ende 23:59:59 UTC (G6).
 - Wann was geändert wurde, ist nachvollziehbar (`change_log`).
 
 #### 8.3.2 Grundsätze
 
 - **Geräteangaben** (ENAMS-ID, Gerätename, S/N) werden separat gepflegt, in einer eigenen Tabelle mit genau einem Datensatz und ohne Verlauf; sie ändern sich praktisch nie. Korrekturen werden in `change_log` protokolliert. Die Stationsnummer in den Exporten ist `device.enams_id`.
-- **Einsatz** = eine Zeile der Vorlage: ein Standortzeitraum mit festen Angaben (Standort, Koordinaten, Land). Einsätze überlappen sich nicht.
-- **Einsatzfelder mit Verlauf:** Was sich während eines Einsatzes ändern kann (Einordnung, Solaranlage, Wallbox, Wärmepumpe, Batteriespeicher, Powerline-Adapter), ist ein Feld; jeder Wert gilt ab einem Zeitpunkt bis zum nächsten Wert. Ein Bericht für eine vergangene Woche liest die Werte, die damals galten.
-- **Felder als Konfiguration:** Feldkatalog in `site_fields.json` im Code (Anhang B), mit englischem Schlüssel und deutscher Beschriftung; die App gleicht ihn beim Start mit der Tabelle `site_field` ab (anlegen, ändern, nie löschen; entfallene Felder werden `active = 0`). Ein weiteres Feld braucht nur einen neuen Katalogeintrag, keine Schemaänderung.
+- **Einsatz** = eine Zeile der Vorlage: ein Standortzeitraum mit festen Angaben (Standort, Koordinaten, Land, Umfeld). Einsätze überlappen sich nicht.
+- **Umfeld als feste Angaben** (Festlegung 14.12.2026, ADR-77): Einordnung, Solaranlage, Wallbox, Wärmepumpe, Batteriespeicher und Powerline-Adapter sind Spalten des Einsatzes und gelten für seinen ganzen Zeitraum. Ändert sich etwas, beginnt ein neuer Einsatz; eine falsche Angabe wird korrigiert und protokolliert (G8, 6.6). Ein Bericht für eine vergangene Woche liest die Angaben des Einsatzes, der damals lief.
+- **Weitere Angaben** brauchen eine Migration (8.4.4), ein neues Feld in den Exporten (nach Anhang G.12 kompatibel, wenn es nur hinzukommt) und eine neue Version der App. Einen Feldkatalog gibt es nicht mehr (bis 0.33: `site_field`, `site_fields.json`).
 - **Koordinaten nur gerundet:** Die App rundet die Eingabe sofort auf eine Nachkommastelle (0,1°, wie im Bericht der Auswertung, ARCH 4d) und speichert, zeigt, protokolliert und exportiert nur diesen Wert. Die Spaltentypen erlauben keine weitere Nachkommastelle.
 - **Freigabe der zentralen Übertragung:** Beim Anlegen eines Einsatzes muss ja oder nein gewählt werden, ohne Vorauswahl. Die Freigabe gilt für die Gerätebuch-Angaben des Einsatzes und alle Eingriffe in seinem Zeitraum. Eingriffe außerhalb eines Einsatzes haben keine Freigabe (R12). Die Freigabe erteilt der **Verantwortliche der lokalen Messstelle**; sie betrifft seine lokalen Daten (1.3) und gilt **nur für die Übertragung an den zentralen ENAMS-Server** (Festlegung 13.12.2026). Stationsbetreiber und nächste Messstelle sehen die Daten auf dem Gerät unabhängig von ihr; wer das nicht will, löscht die Eingriffe des Einsatzes (R13). Die Freigabe lässt sich ändern; jede Änderung steht in `change_log` (8.9).
 - **Keine Unterschrift, keine Bestätigung** (Festlegung 08.12.2026); **kein Verantwortlicher** (Festlegung 13.12.2026).
 - **Kein Feld PV-Ausrichtung** (Festlegung 05.12.2026).
 
-#### 8.3.3 Einsatzfelder
+#### 8.3.3 Umfeld des Standorts
 
-Startinhalt des Feldkatalogs: Anhang B.
+Spalten, Werte und Anzeigetexte: Anhang B.
 
 - Die Werte von `classification` entsprechen den Rauschkategorien nach ITU-R P.372 (Rural, Residential, City; 12.2), wie in der bisherigen Vorlage (`rural`, `residential`, `city`).
-- Alle Felder sind Pflicht, „unbekannt“ ist zulässig. So ist bei jedem Einsatz erkennbar, ob eine Angabe fehlt oder ausdrücklich nicht bekannt ist.
-- Gemeint ist jeweils das Umfeld des Standorts, nicht nur das eigene Haus; eigene Anlagen und die der Nachbarn lassen sich in den Messdaten nicht trennen (AUFTRAG 0). Bekannte Anlagen der Nachbarn gehören in die Bemerkung des Werts.
-- Wie `solar_plant` sind die neuen Felder **Kontext** für den Bericht, kein Kriterium der Auswertung (AUFTRAG 4.5). `powerline` ist Kontext für die Störungskategorie `PLC_VDSL` der Auswertung (Glossar).
+- Alle Angaben sind Pflicht, „unbekannt“ ist zulässig. So ist bei jedem Einsatz erkennbar, ob eine Angabe fehlt oder ausdrücklich nicht bekannt ist.
+- Gemeint ist jeweils das Umfeld des Standorts, nicht nur das eigene Haus; eigene Anlagen und die der Nachbarn lassen sich in den Messdaten nicht trennen (AUFTRAG 0). Bekannte Anlagen der Nachbarn gehören in die Bemerkung des Einsatzes.
+- Wie `solar_plant` sind die übrigen Angaben **Kontext** für den Bericht, kein Kriterium der Auswertung (AUFTRAG 4.5). `powerline` ist Kontext für die Störungskategorie `PLC_VDSL` der Auswertung (Glossar).
 - `powerline`: Adapter, die Netzwerkdaten über die Stromleitung übertragen (z. B. dLAN). Adapter der Nachbarn sind meist nicht bekannt; „nein“ heißt daher nur „im eigenen Gebäude keine bekannt“, sonst „unbekannt“.
 
 #### 8.3.4 Übernahme des bisherigen Gerätebuchs
 
 Die Vorlage enthält drei Geräteangaben und einen Einsatz. Ein Importskript lohnt sich dafür nicht (es bräuchte eine zusätzliche Bibliothek zum Lesen von ODS). Die Station 332 erfasst die Werte nach der Installation einmalig selbst über die Oberfläche; die App bringt sie nicht mit (8.10):
 
-| Was | Wert | gültig ab |
-| --- | --- | --- |
-| Geräteangaben | ENAMS-ID 332, Gerätename Franken 2, S/N 35 | – |
-| Einsatz | Bayreuth, 49,9 / 11,6, DE, Beginn 2026-11-16 (reines Datum = 2026-11-16T00:00:00Z, G6), laufend; Übertragung zentral: vom Verantwortlichen der Messstelle zu wählen | – |
-| `classification` | residential | Beginn des Einsatzes |
-| `solar_plant` | ja | Beginn des Einsatzes |
-| `wallbox`, `heat_pump`, `battery_storage`, `powerline` | nicht in der Vorlage; vom Verantwortlichen der Messstelle anzugeben, sonst „unbekannt“ | Beginn des Einsatzes |
+| Was | Wert |
+| --- | --- |
+| Geräteangaben | ENAMS-ID 332, Gerätename Franken 2, S/N 35 |
+| Einsatz | Bayreuth, 49,9 / 11,6, DE, Beginn 2026-11-16 (reines Datum = 2026-11-16T00:00:00Z, G6), laufend; Übertragung zentral: vom Verantwortlichen der Messstelle zu wählen |
+| `classification` | residential |
+| `solar_plant` | ja |
+| `wallbox`, `heat_pump`, `battery_storage`, `powerline` | nicht in der Vorlage; vom Verantwortlichen der Messstelle anzugeben, sonst „unbekannt“ |
 
 Die Spalte „Verantwortlicher“ wird nicht übernommen. Die ODS-Datei wird danach archiviert und nicht mehr gepflegt. Sie enthält die genaueren Koordinaten und den Verantwortlichen; beim Archivieren beachten oder dort entfernen bzw. runden.
 
@@ -739,7 +737,7 @@ Die Spalte „Verantwortlicher“ wird nicht übernommen. Die ODS-Datei wird dan
 
 #### 8.4.3 Integritätsregeln in der Datenbank
 
-CHECK-Constraints für Pflichttexte, Wertebereiche, Land und Einsatzzeitraum; UNIQUE für Kategorienamen und den Einzeldatensatz der Geräteangaben; Fremdschlüssel; Trigger für Unveränderlichkeit, Überschneidung von Einsätzen, Gültigkeit der Werte und Versionszähler (8.5, Anhang A).
+CHECK-Constraints für Pflichttexte, Wertebereiche, Land und Einsatzzeitraum; UNIQUE für Kategorienamen und den Einzeldatensatz der Geräteangaben; Fremdschlüssel; `ENUM` für die Angaben zum Umfeld; Trigger für Unveränderlichkeit, Überschneidung von Einsätzen und Versionszähler (8.5, Anhang A).
 
 #### 8.4.4 Migrationen
 
@@ -751,17 +749,15 @@ CHECK-Constraints für Pflichttexte, Wertebereiche, Land und Einsatzzeitraum; UN
 ### 8.5 Nachvollziehbarkeit, Storno und Unveränderlichkeit
 
 - **Kein Löschen:** Der App-Benutzer hat kein `DELETE`. Datensätze werden storniert (`cancelled_utc`, optional `cancel_reason`); ein Storno ist endgültig. Ausnahme: die Eingriffe eines Einsatzes über die Prozedur `delete_deployment_interventions` (R13, 6.13).
-- **Änderungsprotokoll** (`change_log`): Jede Korrektur und jedes Storno an Eingriff, Geräteangaben, Einsatz oder Wert schreibt in derselben Transaktion je geändertem Feld eine Zeile (Feld, alt, neu, Zeitpunkt). Alle Zeilen eines Vorgangs tragen dieselbe `change_set_uid`; die Detailseite zeigt sie als eine Korrektur. Der Bezug zum Datensatz läuft über dessen `uid`. Kategorien fassen Eingriffe zusammen, nicht Änderungen.
+- **Änderungsprotokoll** (`change_log`): Jede Korrektur und jedes Storno an Eingriff, Geräteangaben oder Einsatz schreibt in derselben Transaktion je geändertem Feld eine Zeile (Feld, alt, neu, Zeitpunkt). Alle Zeilen eines Vorgangs tragen dieselbe `change_set_uid`; die Detailseite zeigt sie als eine Korrektur. Der Bezug zum Datensatz läuft über dessen `uid`. Kategorien fassen Eingriffe zusammen, nicht Änderungen.
 - **Unveränderlichkeit durch Trigger** (Anhang A.4):
   - `intervention_bu`, `deployment_bu`: keine Änderung an stornierten Datensätzen, an `uid` oder `recorded_utc`; erhöhen `row_version`.
-  - `site_value_bu`: ein Wert kann nur noch storniert werden, sonst nichts.
-  - `deployment_bi`, `deployment_bu`: keine Überschneidung aktiver Einsätze (G2); kein Storno mit aktiven Werten (G9); aktive Werte im Zeitraum (G5).
-  - `site_value_bi`: neuer aktiver Wert nur im Zeitraum eines aktiven Einsatzes (G5).
+  - `deployment_bi`, `deployment_bu`: keine Überschneidung aktiver Einsätze (G2).
   - `device_bu`: `uid` unveränderlich; erhöht `row_version`.
 - Stornierte Datensätze sind von den Prüfungen auf Überschneidung und Zeitraum ausgenommen; so lässt sich ein Gesamtexport mit Stornos wieder einlesen (8.12).
 - Trigger legt der Administrator an (bei aktivem Binärlog sind dafür erweiterte Rechte nötig *(prüfen)*, RI-10).
 - **Zwei Zeiten:** wann etwas war und wann es eingetragen wurde (8.6).
-- **Vollständiges Entfernen** eines Einsatzes mit Werten nur durch den Administrator (8.9); seine Eingriffe kann die App löschen (R13).
+- **Vollständiges Entfernen** eines Einsatzes nur durch den Administrator (8.9); seine Eingriffe kann die App löschen (R13).
 
 ### 8.6 Zeit
 
@@ -769,13 +765,13 @@ CHECK-Constraints für Pflichttexte, Wertebereiche, Land und Einsatzzeitraum; UN
 - **Eingabe in Ortszeit:** Datums- und Zeitfelder gelten in der Zeitzone des Browsers, vorbelegt mit „jetzt“. Neben dem Feld steht laufend die zugehörige UTC-Zeit („= 14:05 UTC“). Der Browser rechnet um und sendet nur UTC; **die angezeigte UTC-Zeit ist die gespeicherte**. Die App rechnet Eingaben nie selbst um.
 - **Zeitumstellung:** Eine Uhrzeit, die es am Tag der Umstellung nicht gibt oder zweimal gibt, löst der Browser auf; die UTC-Anzeige zeigt das Ergebnis, bei Bedarf passt die Person die Zeit an oder setzt eine Zeitunsicherheit.
 - **Reines Datum** wird nicht aus der Ortszeit umgerechnet: Beginn 00:00:00 UTC, Ende 23:59:59 UTC des Tages (G6). Die UTC-Anzeige neben dem Feld zeigt dann „= 00:00:00 UTC“ bzw. „= 23:59:59 UTC“. Dasselbe gilt für `from`/`to` der API, wenn dort nur ein Datum steht.
-- **Anzeige reiner Daten:** Von, Bis und gültig ab, die genau auf 00:00:00 bzw. 23:59:59 UTC fallen, zeigt das Gerätebuch als Datum mit dem Zusatz „UTC“, nicht in Ortszeit umgerechnet; sonst stünde dort z. B. „01.12. 00:59:59“ statt „30.11.“ (Festlegung 13.12.2026, ADR-53).
+- **Anzeige reiner Daten:** Von und Bis, die genau auf 00:00:00 bzw. 23:59:59 UTC fallen, zeigt das Gerätebuch als Datum mit dem Zusatz „UTC“, nicht in Ortszeit umgerechnet; sonst stünde dort z. B. „01.12. 00:59:59“ statt „30.11.“ (Festlegung 13.12.2026, ADR-53).
 - **Anzeige in Ortszeit:** Listen, Detailseiten und „Kategorie über Tage“ zeigen Ortszeit, die UTC-Zeit zusätzlich (Detail, kleine zweite Zeile in Listen). Die Oberfläche formatiert im Browser mit `Intl.DateTimeFormat` in der Zeitzone des Geräts; der Server liefert nur UTC. Kein Cookie.
 - **Umschalter Ortszeit | UTC** (Festlegung 13.12.2026, ADR-76): Im Kopf jeder Seite schaltet ein Umschalter die **Anzeigezone** zwischen Ortszeit (Standard, ADR-36) und UTC um. Sie gilt für Eingabe und Anzeige: Datums- und Zeitfelder, Listen, Detailseiten, Uhr auf „Erfassen“, Filter und Tage von „Kategorie über Tage“ (in UTC immer 24 Stunden). Daneben steht jeweils die andere Zeit: in Ortszeit „= 14:05 UTC“, in UTC „= 15:05 Ortszeit“. Reine Daten bleiben UTC-Tage (G6) und werden weiter als „30.11.2026 (UTC)“ angezeigt (ADR-53). Die Einstellung gilt für das Gerät (alle Datenbestände) und bleibt in `localStorage`; beim Umschalten bleiben angefangene Eingaben im Formular „Erfassen“ als derselbe Zeitpunkt erhalten. Gespeicherte Daten und Exporte ändern sich nicht.
 - **Genauigkeit:** Der Messraster der Auswertung wird aus den Messdaten bestimmt, bisher 10 min; Eingriffe mit Zeitunsicherheit über einem Messraster erzeugen in der Auswertung keine Treffer, nur Hinweise (Anhang E).
 - **Zeitunsicherheit:** Auswahl „genau“ (Standard) oder „ungefähr ± … min“ für Nachträge und schlecht beobachtbare Ereignisse (z. B. „Ladevorgang beendet, ca. 22:00 ± 60 min“).
 - **Uhrprüfung:** Stationen haben nicht immer Internet; der Pi 5 hält die Zeit mit seiner RTC-Batterie. Die Seite holt `GET /api/time` und vergleicht mit der Browseruhr; ab 60 s Abweichung erscheint eine Warnung (6.9). Der NTP-Status erscheint nur unter „Mehr → Status“.
-- Gespeichert werden immer zwei Zeiten: wann etwas war (`occurred_utc`, `valid_from_utc`, `start_utc`) und wann es eingetragen wurde (`recorded_utc`).
+- Gespeichert werden immer zwei Zeiten: wann etwas war (`occurred_utc`, `start_utc`) und wann es eingetragen wurde (`recorded_utc`).
 
 ### 8.7 Zugriff und Sicherheit
 
@@ -815,7 +811,7 @@ Hinweis: technischer Entwurf, keine Rechtsberatung.
 - **Zentrale Übertragung nur mit Freigabe je Einsatz** (`central_transfer_allowed`, 8.3.2). Übertragen werden dann die Gerätebuch-Angaben des Einsatzes und die Eingriffe in seinem Zeitraum; Eingriffe außerhalb eines Einsatzes nie (R12). Wird die Freigabe später zurückgenommen, überträgt die App nichts mehr; bereits übertragene Daten muss das ENAMS-Projektteam zentral löschen.
 - **Zugriff im lokalen Netz** ohne Passwort, auch für Gäste im selben Netz (Festlegung 08.12.2026).
 - **Löschen der Eingriffe eines Einsatzes** in der App (R13, 6.13), z. B. wenn das Gerät die Messstelle verlässt. Gelöscht wird auf dem Gerät; nicht erfasst werden Sicherungen (enthalten die Eingriffe bis zu 30 Tage, 8.12; Festlegung 13.12.2026), bereits an die Auswertung gegebene Exporte (Rohdaten-ZIP) und bereits zentral übertragene Daten (löscht das ENAMS-Projektteam). Wer löschen darf, regelt die App nicht (1.3).
-- **Vollständiges Entfernen eines Einsatzes:** Muss ein Einsatz mit seinen Werten entfernt werden, nutzt der Administrator `tools/delete_deployment.sql`: löscht den Einsatz mit seinen Werten, allen Eingriffen in seinem Zeitraum und den zugehörigen `change_log`-Zeilen. Sicherungen enthalten die Daten noch bis zu 30 Tage (8.12).
+- **Vollständiges Entfernen eines Einsatzes:** Muss ein Einsatz ganz entfernt werden, nutzt der Administrator `tools/delete_deployment.sql`: löscht den Einsatz mit allen Eingriffen in seinem Zeitraum und den zugehörigen `change_log`-Zeilen. Sicherungen enthalten die Daten noch bis zu 30 Tage (8.12).
 
 ### 8.10 Oberfläche
 
@@ -833,8 +829,8 @@ Navigation: **Erfassen · Eingriffe · Kategorien über Tage · Gerätebuch · M
 | **Eingriffe** | Filter Zeitraum, Kategorie, Schaltung, „stornierte zeigen“; Spalten Zeitpunkt (Ortszeit, darunter klein UTC; mit ± bei Unsicherheit), Kategorie, Schaltung, Beschreibung, erfasst am. Je Zeile „Gegenstück erfassen“ (gleiche Kategorie, entgegengesetzte Schaltung, Zeit „jetzt“), „Korrigieren“, „Stornieren“ |
 | **Kategorie über Tage** | Je Tag (Ortszeit) eine Zeile, x-Achse 00–24 Uhr Ortszeit; Tage mit Zeitumstellung haben 23 bzw. 25 Stunden. Zustandsverlauf (8.1.3): eingeschaltet als gefüllter Balken, ausgeschaltet als schraffierter Balken, unbekannt leer; Schaltzeitpunkte als Marken, `undefined` als Raute; fehlende Gegenereignisse markiert. Zeitunsicherheit als Fehlerbalken |
 | **Eingriff** (Detail) | alle Felder, Zeiten in Ortszeit und UTC, Einsatz (abgeleitet) oder „außerhalb eines Einsatzes“; Änderungsprotokoll je Korrektur (Zeitpunkt, Feld, alt, neu). Korrigieren mit denselben Hinweisen wie beim Erfassen |
-| **Gerätebuch** | Oben Geräteangaben (ENAMS-ID, Gerätename, S/N) mit eigenem Knopf „Bearbeiten“. Darunter der laufende Einsatz mit Standort, Koordinaten, Land und aktuellem Stand aller Einsatzfelder; darunter frühere Einsätze als Tabelle wie in der Vorlage. Je Feld „Neuer Wert ab …“ und Verlauf. Ansicht „Stand am …“ für ein beliebiges Datum |
-| **Einsatz** | Anlegen (mit Startwerten aller Pflichtfelder; läuft noch ein Einsatz, steht oben ein Hinweis, und vor dem Speichern kommt die Rückfrage „Der Einsatz … läuft noch. Soll er zum … beendet werden?“ mit den Knöpfen „… beenden und neuen Einsatz anlegen“ und „Nicht beenden“; ändert sich danach „Von“, wird erneut gefragt), Korrigieren, Beenden (setzt Bis), Stornieren, „Eingriffe exportieren“ und „Gerätebuch dieses Einsatzes exportieren“ (6.8), „Eingriffe löschen …“ mit Anzahl und Rückfrage (6.13). Datumseingabe ohne Uhrzeit: Von = 00:00:00 UTC, Bis = 23:59:59 UTC des Tages (G6). Koordinaten mit Komma oder Punkt; Hinweis „wird auf 0,1° gerundet (etwa 10 km)“, nach dem Speichern nur der gerundete Wert sichtbar. Pflichtfrage „Übertragung an den zentralen ENAMS-Server erlaubt?“ ohne Vorauswahl, mit einem Satz, was übertragen würde. In der Liste der Einsätze ist die Freigabe als Spalte sichtbar |
+| **Gerätebuch** | Oben Geräteangaben (ENAMS-ID, Gerätename, S/N) mit eigenem Knopf „Bearbeiten“. Darunter der laufende Einsatz mit Standort, Koordinaten, Land und Umfeld des Standorts; darunter frühere Einsätze als Tabelle wie in der Vorlage. Das Umfeld gilt für den ganzen Einsatz, mit dem Hinweis, bei einer Änderung einen neuen Einsatz anzulegen |
+| **Einsatz** | Anlegen (mit allen Angaben zum Umfeld, ohne Vorauswahl, „unbekannt“ wählbar; läuft noch ein Einsatz, steht oben ein Hinweis, und vor dem Speichern kommt die Rückfrage „Der Einsatz … läuft noch. Soll er zum … beendet werden?“ mit den Knöpfen „… beenden und neuen Einsatz anlegen“ und „Nicht beenden“; ändert sich danach „Von“, wird erneut gefragt), Korrigieren (auch das Umfeld), Beenden (setzt Bis), Stornieren, „Eingriffe exportieren“ und „Gerätebuch dieses Einsatzes exportieren“ (6.8), „Eingriffe löschen …“ mit Anzahl und Rückfrage (6.13). Datumseingabe ohne Uhrzeit: Von = 00:00:00 UTC, Bis = 23:59:59 UTC des Tages (G6). Koordinaten mit Komma oder Punkt; Hinweis „wird auf 0,1° gerundet (etwa 10 km)“, nach dem Speichern nur der gerundete Wert sichtbar. Pflichtfrage „Übertragung an den zentralen ENAMS-Server erlaubt?“ ohne Vorauswahl, mit einem Satz, was übertragen würde. In der Liste der Einsätze ist die Freigabe als Spalte sichtbar |
 | **Mehr** | Status (App- und Schemaversion, Datenbank erreichbar, letzte Sicherung, NTP-Status, Zeitzone der Anzeige: Ortszeit mit Name der Zeitzone oder UTC); „Daten exportieren“ (Gesamtexport); „Daten übernehmen“ (nur bei leerer Datenbank, 8.12); „Über diese App“: Hinweis, dass die App ein privates Projekt und kein offizieller Bestandteil von ENAMS ist, mit Verweis auf das ENAMS-Projektteam und auf GitHub für Fragen (Festlegung 13.12.2026) |
 
 „Ortszeit“ in dieser Tabelle meint die Anzeigezone: Ortszeit oder, umgeschaltet, UTC; die zweite Angabe ist dann die Ortszeit (8.6, ADR-76).
@@ -902,7 +898,8 @@ Abweichungen vom Zielsystem: keine Datenbank und keine Trigger, Regeln in JavaSc
 Ein Format für drei Zwecke *(Entwurf für die Sicherung)*:
 
 - **Gesamtexport** (`GET /api/export/full`, Format `enams-full/1`, Anhang C): alle Tabellen vollständig, mit stornierten Datensätzen und Änderungsprotokoll. In der Oberfläche „Mehr → Daten exportieren“.
-- **Übernahme** (`POST /api/import/full`; „Mehr → Daten übernehmen“): nur in eine **leere** Datenbank (keine Geräteangaben, keine Einsätze, keine Eingriffe). Alles oder nichts, mit den ursprünglichen `uid`s und Zeitpunkten; Trigger bleiben aktiv. Unbekannte Felder des Feldkatalogs werden als inaktiv angelegt. Verwendung: Gerätetausch und Neuaufspielen (6.11).
+- **Übernahme** (`POST /api/import/full`; „Mehr → Daten übernehmen“): nur in eine **leere** Datenbank (keine Geräteangaben, keine Einsätze, keine Eingriffe). Alles oder nichts, mit den ursprünglichen `uid`s und Zeitpunkten; Trigger bleiben aktiv. Verwendung: Gerätetausch und Neuaufspielen (6.11).
+- **Ältere Gesamtexporte** (bis App 0.2.1, `schema_version` 1, Umfeld mit Verlauf in `site_values`): Übernahme und Zusammenführen wandeln sie vorher um. Je Einsatz und Angabe gilt der früheste aktive Wert (bei einem stornierten Einsatz der früheste überhaupt), sonst „unbekannt“; Zeilen in `change_log` zu Werten entfallen. Die Antwort nennt mit `legacy_values_dropped` die Zahl der späteren Werte, die dabei wegfallen (ADR-77).
 - **Tägliche Sicherung:** ein Gesamtexport, komprimiert unter `backup/` im Zustandsverzeichnis; Aufbewahrung 30 Tage (6.10). Wiederherstellen = App neu installieren und die Sicherung übernehmen. Damit braucht die Sicherung keine Rechte für `mariadb-dump`.
 - **Kopie außerhalb des Geräts:** bis OP-6 geklärt ist, durch „Daten exportieren“ auf einen PC.
 - **Browser-Version:** keine automatische Sicherung; Gesamtexport von Hand mit Hinweis (8.15).
@@ -918,13 +915,12 @@ Für Daten von mehreren Geräten, aus der Browser-Version oder aus einer anderen
 | `uid` vorhanden, Inhalt gleich (alle Felder außer `row_version`) | *gleich*: übersprungen |
 | `uid` vorhanden, Inhalt abweichend | *abweichend*: **der vorhandene Datensatz gewinnt** (Festlegung 13.12.2026). Hinweis, dass die Daten aus der Datei verloren gehen, und Frage, ob sie **unter einer neuen `uid` neu angelegt** werden sollen |
 | Kategorie mit anderem `uid`, aber gleichem Namen (R3) | gilt als dieselbe Kategorie; Eingriffe der Datei werden ihr zugeordnet *(Entwurf)* |
-| Einsatzfeld (`field_key`) | vorhandenes gewinnt; unbekannte werden inaktiv angelegt (wie bei der Übernahme) |
 | Geräteangaben | Hier noch keine: aus der Datei übernommen. Sonst gewinnen die vorhandenen. Andere `enams_id` in der Datei: kein Zusammenführen (ADR-73); Pi-Version: 409 `station_mismatch`; Browser-Version: Angebot, die Datei als eigenen Datenbestand anzulegen. Datei ohne Geräteangaben: wird in den aktiven Datenbestand zusammengeführt (bestätigt 13.12.2026) |
 | Zeilen in `change_log` | unbekannte `uid` übernommen, bekannte übersprungen |
 
 **Neu anlegen unter neuer `uid`** *(Entwurf)*:
 
-- Der Datensatz bekommt eine neue `uid`; Verweise in der Datei auf die alte `uid` (Werte eines Einsatzes, Zeilen in `change_log`) zeigen dann auf die neue.
+- Der Datensatz bekommt eine neue `uid`; Verweise in der Datei auf die alte `uid` (Eingriffe einer Kategorie, Zeilen in `change_log`) zeigen dann auf die neue.
 - Es gelten alle Regeln wie beim Erfassen, z. B. keine Überschneidung von Einsätzen (G2) und genau eine Geräteangabe (G1). Verletzt ein Datensatz eine Regel, wird er nicht angelegt, mit ihm alles, was von ihm abhängt; die Ergebnisliste nennt den Grund.
 - Die App schreibt eine Zeile `recreated_from_uid` mit der alten `uid` in `change_log`. Wird dieselbe Datei noch einmal zusammengeführt, gilt ein so angelegter Datensatz mit gleichem Inhalt als *gleich*; es entstehen keine Doppel.
 
@@ -934,8 +930,8 @@ Zusammenführen ist wiederholbar: Dieselbe Datei ein zweites Mal ergibt nur *gle
 
 ### 8.13 Versionierung und Schnittstellenvertrag
 
-- App-Version: Browser-Version 0.2.1 (13.12.2026; 0.1.0 erste Umsetzung, 0.2.0 Umschalter Ortszeit/UTC, 0.2.1 Hinweis „Über diese App“) *(Entwurf)*; die Nummer dieses Dokuments ist davon unabhängig. Versionsregeln des Auswerteprojekts (2.2). Version in jeder Seite (Fußzeile) und in allen Exporten.
-- Schemaversion in `schema_version`, in allen Exporten als `schema_version`.
+- App-Version: Browser-Version 0.3.0 (14.12.2026; 0.1.0 erste Umsetzung, 0.2.0 Umschalter Ortszeit/UTC, 0.2.1 Hinweis „Über diese App“, 0.3.0 Umfeld als feste Angaben des Einsatzes) *(Entwurf)*; die Nummer dieses Dokuments ist davon unabhängig. Versionsregeln des Auswerteprojekts (2.2). Version in jeder Seite (Fußzeile) und in allen Exporten.
+- Schemaversion in `schema_version`, in allen Exporten als `schema_version`: derzeit 2 (1 bis App 0.2.1, Umfeld mit Verlauf).
 - Exportformate tragen eine eigene Kennung `name/N` (`enams-interventions/1`, `enams-logbook/1`, `enams-full/1`). Mit den englischen Bezeichnern beginnen alle Formate neu bei 1.
 - **Vertrag** (Festlegung 13.12.2026), Einzelheiten in Anhang C:
   - Je Format ein JSON-Schema (Draft 2020-12) in [anhang/schemas/](anhang/schemas/); es ist verbindlich, die Beispiele sind es nicht.
@@ -1011,7 +1007,7 @@ Ohne diese Bedingungen steht unter „Mehr → Status“: Speicher dauerhaft ja/
 | ADR-03 | 07.12.2026 | festgelegt | Zugriff **nur im lokalen Netz**; mehrere Personen können eintragen | nicht dokumentiert | Zugriff aus dem Internet |
 | ADR-04 | 07.12.2026 | festgelegt | Zielgerät **ENAMS 2.0**, die App läuft auf dessen Raspberry Pi | nicht dokumentiert | – |
 | ADR-05 | 08.12.2026 | festgelegt | Speicherung in der **vorhandenen MariaDB** des Geräts | nicht dokumentiert | SQLite (Entwurf 0.1) |
-| ADR-06 | 08.12.2026 | festgelegt | Das **Gerätebuch wird Teil der Web-App**; ein separates Dokument entfällt | Werte mit Verlauf statt neuer Einsätze, UTC, Nachvollziehbarkeit (8.3.1) | Tabelle `ENAMS_Gerätebuch.ods` |
+| ADR-06 | 08.12.2026 | festgelegt | Das **Gerätebuch wird Teil der Web-App**; ein separates Dokument entfällt | UTC, Nachvollziehbarkeit (8.3.1); bis 0.33 auch Werte mit Verlauf statt neuer Einsätze (aufgehoben durch ADR-77) | Tabelle `ENAMS_Gerätebuch.ods` |
 | ADR-07 | 08.12.2026 | festgelegt | Optionales Feld **Schaltung** (ein, aus, undefiniert; Standard undefiniert), beschreibt die Handlung, nicht die Wirkung. Die Verknüpfung „kehrt um“ **entfällt**; Paare werden abgeleitet. Die Bestätigung eines Störbilds hängt **nicht von vollständigen Paaren** ab | Das Gegenereignis lässt sich oft nicht zeitgenau protokollieren | Verweis „kehrt um“; kein Feld ein/aus (beide 07.12.2026) |
 | ADR-08 | 08.12.2026 | festgelegt | Das Feld **Unterschrift entfällt ersatzlos**; keine Bestätigung in der App | nicht dokumentiert | Bestätigung statt Unterschrift (Entwurf 0.4) |
 | ADR-09 | 08.12.2026 | festgelegt | **Geräteangaben** (ENAMS-ID, Gerätename, S/N) werden **separat gepflegt**, ohne Verlauf | ändern sich praktisch nie | – |
@@ -1031,7 +1027,7 @@ Ohne diese Bedingungen steht unter „Mehr → Status“: Speicher dauerhaft ja/
 | ADR-23 | – | aufgehoben (ADR-69) | Serverseitig erzeugtes HTML und SVG, wenig JavaScript ohne Framework | läuft offline, kein CDN, keine Build-Kette | – |
 | ADR-24 | – | Entwurf | Zeiten als `DATETIME` in UTC, nur die App setzt Zeiten | `TIMESTAMP` wird mit der Sitzungszeitzone umgerechnet | `TIMESTAMP`, `NOW()` in SQL |
 | ADR-25 | – | Entwurf | Kein Löschen einzelner Datensätze (Ausnahme ADR-56); Storno und Änderungsprotokoll; Unveränderlichkeit per Rechte und Trigger | Nachvollziehbarkeit | – |
-| ADR-26 | – | Entwurf | Einsatzfelder als Feldkatalog (`site_field`/`site_value`) mit Gültigkeit ab Zeitpunkt | neues Feld ohne Schemaänderung; Bericht liest damals gültige Werte | nicht dokumentiert |
+| ADR-26 | – | **aufgehoben** 14.12.2026 | Einsatzfelder als Feldkatalog (`site_field`/`site_value`) mit Gültigkeit ab Zeitpunkt | neues Feld ohne Schemaänderung; Bericht liest damals gültige Werte | ersetzt durch ADR-77 |
 | ADR-27 | – | Entwurf | Die Auswertung liest nur die Exporte, **nie direkt** die Datenbank | Rohdaten-ZIP vollständig, Tests ohne Gerät | direkter Datenbankzugriff |
 | ADR-28 | – | Entwurf | Übernahme des ODS-Gerätebuchs einmalig über die Oberfläche | nur drei Angaben und ein Einsatz; Import bräuchte eine ODS-Bibliothek | Importskript |
 | ADR-29 | – | Entwurf | Variante A (Apache-Proxy, systemd) empfohlen; Variante B ohne Root als Ausweg | automatischer Neustart, eigener Systembenutzer | – (Bedarf an B: OP-23) |
@@ -1056,14 +1052,14 @@ Ohne diese Bedingungen steht unter „Mehr → Status“: Speicher dauerhaft ja/
 | ADR-48 | – | Entwurf | Tägliche Sicherung als **Gesamtexport** statt `mariadb-dump` (8.12) | ein Format für Sicherung und Übernahme; keine Dump-Rechte nötig | `mariadb-dump` (bis 0.15) |
 | ADR-49 | 13.12.2026 | festgelegt (folgt aus ADR-69) | Ortszeit rechnet der **Browser** um, bei Eingabe und Anzeige; der Server kennt nur UTC (8.6) | die angezeigte UTC-Zeit ist die gespeicherte | Umrechnung im Server |
 | ADR-50 | 13.12.2026 | festgelegt (folgt aus ADR-69) | Formulare werden **per JavaScript gesendet**; Eingaben bleiben bei Fehlern stehen (8.11) | Warnung statt Fehlerseite des Browsers | klassischer Formularversand |
-| ADR-51 | – | Entwurf | Bei Korrektur des Einsatzbeginns **verschiebt die App die Startwerte** (G13) | sonst müssten alle Werte von Hand neu erfasst werden | Abweisen der Korrektur |
+| ADR-51 | – | **aufgehoben** 14.12.2026 | Bei Korrektur des Einsatzbeginns **verschiebt die App die Startwerte** (G13) | sonst müssten alle Werte von Hand neu erfasst werden | entfällt mit ADR-77 |
 | ADR-52 | 13.12.2026 | festgelegt | **Reines Datum** gilt in UTC: Beginn 00:00:00 UTC, Ende 23:59:59 UTC des Tages (G6) | Kalendertage unabhängig von Zeitzone und Zeitumstellung; Gerätebuch-Daten bedeuten an jeder Station dasselbe | 00:00 Ortszeit (0.16) |
 | ADR-53 | 13.12.2026 | festgelegt | Reine Daten werden im Gerätebuch als Datum mit „UTC“ angezeigt, nicht in Ortszeit (8.6) | sonst verschiebt die Anzeige das Datum | Anzeige in Ortszeit wie alle Zeiten |
 | ADR-54 | 13.12.2026 | festgelegt | **Rollen:** Der Verantwortliche der lokalen Messstelle ist Besitzer auf Zeit und gibt die Freigabe für seine lokalen Daten; der Stationsbetreiber ist Eigentümer, entscheidet über Standort und Zeitraum der Einsätze und über die Daten außerhalb der Einsätze (1.3) | Freigabe liegt bei dem, dessen Umgebung die Daten beschreiben | – |
 | ADR-55 | 13.12.2026 | festgelegt | Die Freigabe gilt **nur für den zentralen ENAMS-Server** (8.3.2) | – | Freigabe auch gegenüber Stationsbetreiber und nächster Messstelle |
 | ADR-56 | 13.12.2026 | festgelegt | Die **Eingriffe eines Einsatzes lassen sich löschen** (R13), **jederzeit**, auch bei laufendem Einsatz; Sicherungen dürfen sie noch 30 Tage enthalten | Daten einer Messstelle müssen nicht auf dem Gerät bleiben | nur Löschen durch den Administrator |
 | ADR-57 | 13.12.2026 | festgelegt | Löschen über eine Prozedur mit den Rechten des Administrators; mit bestätigter Anzahl; Protokollzeilen ohne Inhalte: Anzahl beim Einsatz, `uid` je gelöschtem Eingriff (OP-36) (6.13, Anhang A.4) | App-Benutzer behält kein `DELETE`; Löschen ist eng begrenzt und nachweisbar | `DELETE`-Recht mit Trigger; Löschen auch der Sicherungen |
-| ADR-58 | 13.12.2026 | festgelegt | **Export der Eingriffe je Einsatz** über `deployment_uid`; ebenso Gerätebuch-Export je Einsatz mit Standort, Einordnung und den übrigen Einsatzfeldern (6.8) | Bericht zu einem einzelnen Einsatz braucht Standort und Einordnung | Zeitraum von Hand eingeben |
+| ADR-58 | 13.12.2026 | festgelegt | **Export der Eingriffe je Einsatz** über `deployment_uid`; ebenso Gerätebuch-Export je Einsatz mit Standort, Einordnung und den übrigen Angaben zum Umfeld (6.8) | Bericht zu einem einzelnen Einsatz braucht Standort und Einordnung | Zeitraum von Hand eingeben |
 | ADR-59 | 13.12.2026 | festgelegt | Die 10 min sind der **Messraster**, den die Auswertung aus den Messdaten bestimmt; die **Exporte der App gehören ins Rohdaten-ZIP** (3.3) | – | – |
 | ADR-60 | 13.12.2026 | festgelegt | Zusammenhang zweier Eingriffe einer Kategorie wird wahrscheinlicher mit mehr und besser passenden Ereignissen; `undefined` ohne Richtung; fehlende Gegenereignisse kein Gegenbeweis (8.1.2, Anhang E) | Gegenereignisse lassen sich oft nicht protokollieren | vollständige Paare verlangen |
 | ADR-61 | 13.12.2026 | festgelegt | **Browser-Version (Variante C)** als installierbare Web-App mit Speicherung im Browser; Zweck: Prototyp, Übergang, Rückfallebene ohne Pi-Version, einfaches Erfassen zwischendurch (7.5, 8.15) | Betrieb ohne Administrator; schneller Einstieg an Stationen | nur Pi-Version |
@@ -1080,8 +1076,9 @@ Ohne diese Bedingungen steht unter „Mehr → Status“: Speicher dauerhaft ja/
 | ADR-72 | 13.12.2026 | festgelegt | Gelöschte Eingriffe hinterlassen je eine Zeile `deleted` mit ihrer `uid`, ohne Inhalte; das Zusammenführen überspringt sie (R13, 8.12.1) | Löschen bleibt beim Zusammenführen wirksam | nur Anzahl speichern |
 | ADR-73 | 13.12.2026 | festgelegt | **Ein Datenbestand je ENAMS-Gerät;** die Browser-Version kann mehrere halten und zwischen ihnen umschalten; Dateien einer anderen Station werden nicht zusammengeführt, sondern als eigener Datenbestand angelegt (Browser) bzw. abgewiesen (Pi) (8.12.1, 8.15) | Datenmodell, Exporte und Pi-Version unverändert; Erfassen bleibt schnell | Verweis auf das Gerät in Einsatz und Eingriff, Gerät beim Erfassen wählen |
 | ADR-74 | 13.12.2026 | festgelegt | Die Browser-Version wird unter **`https://enams-log.da1ee.de`** ausgeliefert (7.5) | HTTPS für Installation, Offline-Betrieb und dauerhafte Speicherung | Server des ENAMS-Projektteams, GitHub Pages, Pi mit Zertifikat |
-| ADR-75 | 13.12.2026 | Entwurf | Einsatz stornieren mit `"with_values": true`: Werte und Einsatz in einer Transaktion (G9, Anhang C) | ein Schritt in der Oberfläche statt jeden Wert einzeln zu stornieren; die Regel G9 bleibt im Trigger erhalten | Werte vorher einzeln stornieren (bleibt ohne das Feld so) |
+| ADR-75 | 13.12.2026 | **aufgehoben** 14.12.2026 | Einsatz stornieren mit `"with_values": true`: Werte und Einsatz in einer Transaktion (G9, Anhang C) | ein Schritt in der Oberfläche statt jeden Wert einzeln zu stornieren | entfällt mit ADR-77; das Feld wird ignoriert |
 | ADR-76 | 13.12.2026 | festgelegt | **Umschalter Ortszeit \| UTC** für Eingabe und Anzeige im Kopf jeder Seite; Standard Ortszeit; die andere Zeit steht daneben; Einstellung je Gerät (8.6) | wer in UTC denkt oder mit der Auswertung (UTC) vergleicht, gibt direkt in UTC ein; Laien bleiben bei Ortszeit (ADR-36) | nur Ortszeit (ADR-36 allein); Einstellung je Datenbestand |
+| ADR-77 | 14.12.2026 | festgelegt | **Umfeld als feste Angaben des Einsatzes:** Einordnung, Solaranlage, Wallbox, Wärmepumpe, Batteriespeicher und Powerline-Adapter sind Spalten von `deployment` und lassen sich innerhalb eines Einsatzes nicht ändern; ändert sich das Umfeld, beginnt ein neuer Einsatz; Fehler werden korrigiert (G8, 6.6). Feldkatalog, `site_value` und die Regeln G5, G9, G10, G13 entfallen; Exportformate bleiben `/1` (8.3.2, Anhang G) | einfacheres Datenmodell und weniger Regeln, Trigger und Bedienschritte; ein Einsatz entspricht wieder einer Zeile der bisherigen Vorlage; Formate `/1` sind erst seit 0.2.1 festgelegt und noch nicht ausgewertet | Feldkatalog mit Verlauf (ADR-26); Feldkatalog mit einem Wert je Einsatz; Formatkennung `/2` |
 
 **Aufgehoben:**
 
@@ -1138,7 +1135,7 @@ Ohne diese Bedingungen steht unter „Mehr → Status“: Speicher dauerhaft ja/
 - Handy (über IPv4 und IPv6) und PC erfassen gleichzeitig im lokalen Netz; beide Einträge erscheinen in der Liste.
 - Nach der Installation bzw. dem ersten Aufruf enthält die App keine Daten.
 - In einem Testsystem mit den Startdaten der Station 332 als Testdaten zeigt „Kategorie über Tage“ u. a. „Hausstrom“ am 07.12. von 16:36 bis 17:16 UTC als ausgeschaltet und für „Auto Ladekabel“ zwischen 06.12. 11:51 und 08.12. 16:51 UTC den Hinweis „Gegenereignis nicht protokolliert“.
-- Gerätebuch aus `ENAMS_Gerätebuch.ods` übernommen (8.3.4); „Stand am 2026-11-26“ liefert ENAMS-ID 332, Franken 2, S/N 35, Bayreuth, DE, residential, Solaranlage ja und je einen Wert für Wallbox, Wärmepumpe, Batteriespeicher und Powerline-Adapter; kein Verantwortlicher.
+- Gerätebuch aus `ENAMS_Gerätebuch.ods` übernommen (8.3.4); das Gerätebuch zeigt ENAMS-ID 332, Franken 2, S/N 35 und den Einsatz Bayreuth, DE, residential, Solaranlage ja und je eine Angabe für Wallbox, Wärmepumpe, Batteriespeicher und Powerline-Adapter; kein Verantwortlicher.
 - Beide Exporte erfüllen ihr JSON-Schema und lassen sich von der Auswertung einlesen; das Rohdaten-ZIP enthält sie.
 - `SELECT latitude_deg, longitude_deg FROM deployment` liefert nur Werte mit einer Nachkommastelle; Freigabe der Übertragung für den Einsatz Bayreuth gesetzt.
 - Gesamtexport lässt sich in ein leeres Testsystem übernehmen (QS-16).
@@ -1182,7 +1179,7 @@ Ohne diese Bedingungen steht unter „Mehr → Status“: Speicher dauerhaft ja/
 | TS-3 | Sicherung nicht beschrieben, Variante B ohne Sicherung, kein Ablauf zur Wiederherstellung | erledigt (8.12, 7.2, 7.3) |
 | TS-4 | Variante B: kein automatischer Neustart nach Absturz | offen (OP-23) |
 | TS-5 | Freigabe für Eingriffe ohne Einsatz undefiniert; Eingriffs-Export ohne Freigabe | erledigt (R12, Anhang C) |
-| TS-6 | Korrektur des Einsatzzeitraums nicht geregelt | erledigt (G13, G14) |
+| TS-6 | Korrektur des Einsatzzeitraums nicht geregelt | erledigt (G14; G13 entfällt mit ADR-77) |
 | TS-7 | Konzept für Logging und Überwachung | Warnungen festgelegt; Logging *(Entwurf)* (8.11, OP-24) |
 | TS-8 | `0001_init.sql` legt den Datenbankbenutzer an, der je Variante verschieden ist (`interventions` mit `unix_socket` bzw. `interventions_app` mit Passwort); Parametrisierung offen | offen |
 | TS-9 | Verhalten der App bei einem Schema, das neuer ist als erwartet | offen (OP-22) |
@@ -1274,17 +1271,15 @@ Die Spalte „Datenmodell“ nennt den englischen Bezeichner. Begriffe der Auswe
 | Datenbestand | – | alle Daten eines ENAMS-Geräts: Geräteangaben, Einsätze, Kategorien, Eingriffe, Änderungsprotokoll. Pi-Version: genau einer; Browser-Version: einer je Gerät (8.15) |
 | Dauerhafte Speicherung | – | Zusage des Browsers, die Daten nicht von sich aus zu löschen (`navigator.storage.persist()`, 8.15) |
 | Eingriff | `intervention` | protokollierte Handlung in der Umgebung zu einem Zeitpunkt, z. B. „Ladevorgang Auto gestartet“ |
-| Einordnung | Einsatzfeld `classification` (`rural`, `residential`, `city`) | Rauschkategorie des Standorts laut Gerätebuch (12.2); die Auswertung vergleicht sie mit der aus den Messwerten bestimmten Rauschkategorie |
+| Einordnung | `deployment.classification` (`rural`, `residential`, `city`) | Rauschkategorie des Standorts laut Gerätebuch (12.2); die Auswertung vergleicht sie mit der aus den Messwerten bestimmten Rauschkategorie |
 | Einsatz | `deployment` | Zeitraum, in dem das Gerät an einem Standort betrieben wird, mit festen Angaben; eine Zeile des bisherigen Gerätebuchs |
-| Einsatzfeld | `site_field` | Angabe zum Umfeld, die sich während eines Einsatzes ändern kann (z. B. Wallbox); Katalog in Anhang B |
 | ENAMS-ID, Station | `device.enams_id`, Export `station` | Nummer des Geräts, z. B. 332 |
 | Erfasst am | `recorded_utc` | wann ein Datensatz eingetragen wurde |
 | Freigabe | `central_transfer_allowed` | Erlaubnis je Einsatz, seine Daten an den zentralen ENAMS-Server zu übertragen |
 | Gegenereignis, Gegenstück | – | Eingriff derselben Kategorie mit entgegengesetzter Schaltung |
 | Geräteangaben | `device` | ENAMS-ID, Gerätename (`device_name`), Seriennummer (`serial_number`); genau ein Datensatz |
-| Gerätebuch | Export `enams-logbook` | zweiter Teil der App: Geräteangaben, Einsätze, Einsatzfelder |
+| Gerätebuch | Export `enams-logbook` | zweiter Teil der App: Geräteangaben und Einsätze mit ihrem Umfeld |
 | Gesamtexport | Export `enams-full` | alle Daten der App, für Sicherung und Übernahme |
-| gültig ab | `valid_from_utc` | ab wann ein Wert eines Einsatzfelds gilt |
 | Kategorie | `category` | Kategorie von Eingriffen, z. B. „Hausstrom“; steht für eine Vermutung über eine Störquelle; Einheit, in der die Auswertung Eingriffe gemeinsam prüft. Nicht zu verwechseln mit Merkmalskategorie und Rauschkategorie (12.3) |
 | Lokale API | – | Schnittstelle innerhalb der Browser-Version mit denselben Operationen und Fehlercodes wie Anhang C (5.4) |
 | Ortszeit | – | Zeitzone des Browsers; nur für Eingabe und Anzeige, Standard der Anzeigezone |
@@ -1293,12 +1288,12 @@ Die Spalte „Datenmodell“ nennt den englischen Bezeichner. Begriffe der Auswe
 | Stationsbetreiber | – | Eigentümer des Geräts; entscheidet, wann es wohin kommt, und über die Daten außerhalb der Einsätze (1.3) |
 | Storno | `cancelled_utc`, `cancel_reason` | endgültiges Ungültigmachen eines Datensatzes, ohne ihn zu löschen |
 | uid | `uid` | weltweit eindeutige Kennung (UUID) jedes Datensatzes |
+| Umfeld (des Standorts) | `deployment.classification`, `solar_plant`, `wallbox`, `heat_pump`, `battery_storage`, `powerline` | feste Angaben eines Einsatzes zur Umgebung des Standorts; gelten für den ganzen Einsatz (8.3.3, Anhang B). Bis 0.33 „Einsatzfelder“ mit Verlauf |
 | UTC | – | koordinierte Weltzeit; einzige Zeitbasis der Speicherung |
 | Variante A, B, C | – | Betrieb auf dem Pi hinter Apache mit systemd (A) bzw. ohne Root-Rechte auf eigenem Port (B); C: Browser-Version ohne Pi (7.1, 7.5) |
 | Verantwortlicher der lokalen Messstelle | – | Besitzer des Geräts auf Zeit, an dessen Standort ein Einsatz läuft; gibt die Freigabe für seine lokalen Daten (1.3) |
 | Versionszähler | `row_version` | zählt Änderungen eines Datensatzes; erkennt gleichzeitige Korrekturen |
 | Web-App, installierbare | – | Website, die sich wie eine App auf dem Gerät installieren lässt und offline läuft (Progressive Web App, PWA) |
-| Wert (eines Einsatzfelds) | `site_value` | Wert eines Einsatzfelds mit Gültigkeit ab Zeitpunkt |
 | Zeitpunkt | `occurred_utc` | wann ein Eingriff war |
 | Zeitunsicherheit | `uncertainty_min` | ± Minuten bei ungenau bekanntem Zeitpunkt |
 | Zusammenführen | – | Daten aus einem Gesamtexport zu vorhandenen Daten hinzufügen; bei gleicher `uid` gewinnt der vorhandene Datensatz (8.12.1) |
@@ -1336,7 +1331,7 @@ Quelle „Berichtsglossar“: Glossar des Berichts der Auswertung, übernommen a
 | --- | --- | --- | --- |
 | Kategorie | Kategorie von Eingriffen (`category`), z. B. „Hausstrom“ | Merkmalskategorie laut Wissenskatalog; im Vergleich mit Erwartungswerten kurz für Rauschkategorie | „Kategorie“ allein meint die Kategorie von Eingriffen; sonst immer „Merkmalskategorie“ bzw. „Rauschkategorie“ |
 | Eingriff | ein **Zeitpunkt** mit Schaltung ein, aus oder undefiniert; Aus- und Wiedereinschalten sind zwei Eingriffe derselben Kategorie | eine Handlung mit **Beginn**, z. B. „Gerät ab- und wieder eingeschaltet“; im Bericht mit Kleinbuchstaben (a, b, c …) gekennzeichnet, chronologisch nach Beginn; ihre Wirkung auf den Pegel wird gemessen | kein Widerspruch: Die App speichert Zeitpunkte; die Auswertung prüft zwei Eingriffe derselben Kategorie auf Zusammenhänge, z. B. ein Aus und das folgende Ein (Festlegung 13.12.2026). Die App bildet keine Paare und speichert keine Dauer |
-| Gerätebuch | Teil der App auf einem Gerät: Geräteangaben, Einsätze und Einsatzfelder dieses Geräts | Stammdaten der ENAMS-Stationen und ihrer Einsätze: Standort, Zeitraum, Einordnung, Koordinaten bewusst auf 0,1° gerundet | gleiche Sache; die App rundet bereits bei der Eingabe (G11), die Auswertung erhält nur gerundete Koordinaten |
+| Gerätebuch | Teil der App auf einem Gerät: Geräteangaben und Einsätze dieses Geräts mit ihrem Umfeld | Stammdaten der ENAMS-Stationen und ihrer Einsätze: Standort, Zeitraum, Einordnung, Koordinaten bewusst auf 0,1° gerundet | gleiche Sache; die App rundet bereits bei der Eingabe (G11), die Auswertung erhält nur gerundete Koordinaten |
 | Protokoll | Eingriffsprotokoll (erster Teil der App), Änderungsprotokoll (`change_log`) | maschinenlesbare Datei (JSON) zum Bericht mit Merkmalen, Kennzahlen, Parametern, Versionen und Prüfsummen der Eingabedateien | immer mit Zusatz: Eingriffsprotokoll, Änderungsprotokoll; „Protokoll“ allein meint die Datei zum Bericht |
 | Änderungshistorie | bis 0.18 Bezeichnung der Änderungsanzeige eines Eingriffs | Liste aller Versionen eines Berichts mit Erstellzeit, Programm- und Template-Version und Beschreibung | Die App sagt jetzt „Änderungsprotokoll“ |
 | Zeitangaben, UTC | Speicherung und Exporte in UTC; Eingabe und Anzeige in Ortszeit, UTC daneben (8.6) | alle Zeitangaben im Bericht in UTC | kein Widerspruch: die Auswertung erhält nur UTC |
@@ -1346,6 +1341,8 @@ Quelle „Berichtsglossar“: Glossar des Berichts der Auswertung, übernommen a
 ## Änderungsverlauf
 
 Abschnittsnummern in den Einträgen bis 0.14 beziehen sich auf die damalige Gliederung (Anhang F).
+
+**0.34 (14.12.2026):** Datenmodell vereinfacht (ADR-77): Einordnung, Solaranlage, Wallbox, Wärmepumpe, Batteriespeicher und Powerline-Adapter sind feste Angaben des Einsatzes (Spalten von `deployment`), ohne Verlauf; ändert sich das Umfeld, beginnt ein neuer Einsatz. Es entfallen `site_field`, `site_value`, der Feldkatalog `site_fields.json`, die Trigger `site_value_bi`/`site_value_bu`, die Regeln G5, G9, G10, G13, die Endpunkte `/api/site-fields` und `/api/site-values`, `with_values` und „Stand am …“ (ADR-26, ADR-51, ADR-75 aufgehoben); G3, G4, G8, 6.4 bis 6.7 neu gefasst. Exporte `enams-logbook/1` und `enams-full/1` mit den Angaben am Einsatz statt `values`/`site_values`/`site_fields`, Formatkennung bleibt `/1`; Schemaversion 2. Ältere Gesamtexporte werden beim Einlesen umgewandelt (8.12); die Browser-Version 0.3.0 baut die IndexedDB um (7.5). Anhang B neu als „Umfeld des Standorts“; Anhänge A, C, D, G angepasst.
 
 **0.33 (13.12.2026):** Neuer Anhang G: Schnittstellenspezifikation der Exportdaten für die Auswertung, mit Beispielen aus der App 0.2.1 (3.3, Anhänge). Koordinaten im JSON mit höchstens einer Nachkommastelle, ganze Grad ohne (Anhang C.6).
 

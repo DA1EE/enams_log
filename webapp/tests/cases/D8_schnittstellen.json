@@ -21,12 +21,6 @@
     "expect": []
    },
    {
-    "req": "GET /api/site-fields",
-    "expect": {
-     "$length": 6
-    }
-   },
-   {
     "req": "GET /api/export/full",
     "schema": "full",
     "expect": {
@@ -132,14 +126,12 @@
      "longitude_deg": "11,6",
      "country": "DE",
      "central_transfer_allowed": false,
-     "values": {
-      "classification": "residential",
-      "solar_plant": "yes",
-      "wallbox": null,
-      "heat_pump": null,
-      "battery_storage": null,
-      "powerline": "no"
-     }
+     "classification": "residential",
+     "solar_plant": "yes",
+     "wallbox": null,
+     "heat_pump": null,
+     "battery_storage": null,
+     "powerline": "no"
     },
     "status": 201,
     "save": {
@@ -184,9 +176,7 @@
   "steps": [
    {
     "req": "POST /api/deployments/${dep1}/cancel",
-    "body": {
-     "with_values": true
-    },
+    "body": {},
     "status": 200
    },
    {
@@ -217,14 +207,12 @@
      "longitude_deg": "11,6",
      "country": "DE",
      "central_transfer_allowed": false,
-     "values": {
-      "classification": "residential",
-      "solar_plant": "yes",
-      "wallbox": null,
-      "heat_pump": null,
-      "battery_storage": null,
-      "powerline": "no"
-     }
+     "classification": "residential",
+     "solar_plant": "yes",
+     "wallbox": null,
+     "heat_pump": null,
+     "battery_storage": null,
+     "powerline": "no"
     },
     "status": 201
    },
@@ -235,9 +223,10 @@
      "deployments": [
       {
        "uid": "${dep1}",
-       "values": {
-        "$length": 6
-       }
+       "classification": "residential",
+       "solar_plant": "yes",
+       "powerline": "no",
+       "values": "$absent"
       }
      ]
     }

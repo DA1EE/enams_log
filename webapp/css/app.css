@@ -159,17 +159,6 @@ dl.angaben dt{color:var(--muted)}
 dl.angaben dd{margin:0; font-weight:560}
 .einsatz-kopf{display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap}
 .einsatz-kopf h2{margin:0}
-table.felder{width:100%; border-collapse:collapse}
-table.felder th,table.felder td{text-align:left; padding:10px 6px; border-bottom:1px solid var(--line); vertical-align:top}
-table.felder th{font-size:.85rem; color:var(--muted); font-weight:600}
-@media (max-width:560px){
-  table.felder thead{display:none}
-  table.felder tr{display:grid; grid-template-columns:1fr auto; border-bottom:1px solid var(--line); padding:8px 0}
-  table.felder td{border:0; padding:2px 4px}
-  table.felder td.aktion{grid-row:span 2; align-self:center}
-}
-details.verlauf summary{cursor:pointer; color:var(--accent); font-size:.88rem; min-height:32px; display:flex; align-items:center}
-details.verlauf ul{margin:6px 0 0; padding-left:18px; font-size:.9rem}
 .banner{border-left:4px solid var(--warn); background:var(--warn-weak); padding:12px 14px; border-radius:var(--r-s); margin:0 0 14px}
 .liste-einsaetze button{display:block; width:100%; text-align:left; font:inherit; color:inherit; background:var(--surface); border:1px solid var(--line); border-radius:var(--r-s); padding:12px 14px; margin:0 0 8px; cursor:pointer}
 .liste-einsaetze button[aria-current="true"]{border-color:var(--accent); box-shadow:inset 4px 0 0 var(--accent)}

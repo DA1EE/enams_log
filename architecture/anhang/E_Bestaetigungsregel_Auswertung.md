@@ -1,6 +1,6 @@
 # Anhang E: Bestätigung von Störbildern in der Auswertung (ersetzt AUFTRAG 5.1 Schritt 6)
 
-Gehört zu [Architektur_WebApp_Eingriffsprotokoll.md](../Architektur_WebApp_Eingriffsprotokoll.md), Version 0.33.
+Gehört zu [Architektur_WebApp_Eingriffsprotokoll.md](../Architektur_WebApp_Eingriffsprotokoll.md), Version 0.34.
 
 Diese Regel gehört zur Auswertung, nicht zur App. Sie steht hier, weil sie die Anforderungen an die erfassten Daten begründet; wohin sie gehört, ist offen (OP-26). Namen von Kennzahlen und Konfiguration sind die der Auswertung; Felder der Eingriffe sind die englischen Namen des Exports (Anhang C.3).
 
@@ -89,4 +89,4 @@ Ergänzen AUFTRAG 5.1, Test „Eingriff“ ersetzen.
 - **Englische Bezeichner** (RI-13):
   - Helfer `eingriffe`: Format `enams-interventions/1`, Felder `occurred_utc`, `uncertainty_min`, `switching` mit `on`/`off`/`undefined`, `category`.
   - Helfer `solar`: Feldschlüssel `solar_plant` statt `solaranlage`, Wert `yes`/`no` statt `ja`/`nein` (AUFTRAG 4.5).
-  - Gerätebuch-Leser: Felder `location_name`, `latitude_deg`, `longitude_deg`, `country`, Einsatzfelder nach Anhang B; kein Verantwortlicher mehr.
+  - Gerätebuch-Leser: Felder `location_name`, `latitude_deg`, `longitude_deg`, `country` und die Angaben zum Umfeld nach Anhang B, je Einsatz ohne Verlauf; kein Verantwortlicher mehr.

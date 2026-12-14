@@ -1,7 +1,7 @@
 # ENAMS Eingriffe und Gerätebuch – Web-App
 
 Gemeinsame Oberfläche für alle Varianten (ADR-69) und Browser-Version (Variante C, Architektur 7.5 und 8.15).
-Architektur: `../architecture/Architektur_WebApp_Eingriffsprotokoll.md` (Version 0.29).
+Architektur: `../architecture/Architektur_WebApp_Eingriffsprotokoll.md` (Version 0.34).
 
 Reines JavaScript (ES-Module), ohne Framework, ohne Build-Schritt, ohne Abhängigkeiten zur Laufzeit.
 Die App startet leer (8.10); die Startdaten der Station 332 sind nur Testdaten.
@@ -23,7 +23,7 @@ Die App startet leer (8.10); die Startdaten der Station 332 sind nur Testdaten.
 | `js/views.js` | Zustandsverlauf und SVG „Kategorie über Tage“ |
 | `js/time.js`, `js/uuid.js`, `js/jsonschema.js` | Zeit (UTC, Ortszeit mit `Intl`), UUID v4, Prüfung gegen die JSON-Schemata |
 | `sw.js`, `manifest.webmanifest`, `icons/` | installierbare Web-App, Betrieb ohne Netz |
-| `site_fields.json`, `schemas/` | Feldkatalog (Anhang B) und verbindliche JSON-Schemata (Kopie aus `architecture/anhang/schemas`) |
+| `schemas/` | verbindliche JSON-Schemata (Kopie aus `architecture/anhang/schemas`); die Angaben zum Umfeld (Anhang B) stehen in `js/domain.js` |
 | `tests/` | gemeinsame Testfälle als Daten (Anhang D.0) und Läufer für die Browser-Version |
 
 ## Lokal starten und testen
@@ -44,7 +44,7 @@ und erwartetem Status, `code` und Teilmuster der Antwort. Der Läufer für die P
 
 1. **HTTPS ist Pflicht** (Service Worker, dauerhafte Speicherung, Installation auf dem Home-Bildschirm).
 2. Diese Dateien in das Wurzelverzeichnis der Subdomain kopieren, **ohne** `tests/`, `README.md`, `package.json`:
-   `index.html manifest.webmanifest sw.js variant.json site_fields.json css/ js/ schemas/ icons/`
+   `index.html manifest.webmanifest sw.js variant.json css/ js/ schemas/ icons/`
    ```sh
    rsync -av --delete --exclude tests --exclude README.md --exclude package.json ./ user@server:/pfad/zu/enams-log/
    ```
@@ -74,6 +74,9 @@ und erwartetem Status, `code` und Teilmuster der Antwort. Der Läufer für die P
 4. **Neue Version:** `APP_VERSION` in `js/domain.js` und `version` in `package.json` erhöhen und
    `VERSION` in `sw.js` ändern. Sonst liefert der Service Worker weiter die alten Dateien aus.
    Neue Dateien in die Liste `FILES` in `sw.js` aufnehmen.
+5. **Update auf 0.3.0** (Umfeld fest je Einsatz, ADR-77): Beim ersten Start baut die App die vorhandenen
+   Daten im Browser um (IndexedDB-Version 2). Je Einsatz bleibt der Stand des Umfelds zu Beginn; später
+   gültige Werte entfallen. Vorher mit 0.2.1 einen Gesamtexport ziehen.
 
 ## Pi-Version
 
