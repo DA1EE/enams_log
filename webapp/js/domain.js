@@ -5,7 +5,7 @@
 import { isUtc, diffSeconds, MAX_UTC, parseBound, formatLogbookTime } from './time.js';
 import { isUuid } from './uuid.js';
 
-export const APP_VERSION = '0.3.0';
+export const APP_VERSION = '0.3.1';
 export const SCHEMA_VERSION = 2;
 export const FUTURE_TOLERANCE_S = 300;
 

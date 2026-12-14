@@ -1139,11 +1139,14 @@ async function start() {
   }
   T.setZoneMode(readZoneMode());
   setZoneToggle();
+  window.enamsStep = 'Datenbestände und Schemata laden';
   api = await createApi();
   ui.local = api.kind === 'local';
+  window.enamsStep = 'dauerhafte Speicherung anfragen';
   if (ui.local) ui.persist = await requestPersistence();
   const p = location.hash.slice(1);
   ui.page = PAGES.includes(p) ? p : 'erfassen';
+  window.enamsStep = 'erste Seite anzeigen';
   await render();
   window.enamsReady = true;
 }

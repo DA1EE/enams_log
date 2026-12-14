@@ -84,18 +84,31 @@ function req(r) {
   return new Promise((resolve, reject) => { r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); });
 }
 
+// Schritt für die Startüberwachung (boot.js, 6.14)
+const step = (text) => { globalThis.enamsStep = text; };
+
 export function openDatabase(name) {
   return new Promise((resolve, reject) => {
+    step('Datenbank öffnen');
     const r = indexedDB.open(name, DB_VERSION);
     r.onupgradeneeded = (ev) => {
+      step(`Datenbank umbauen (Version ${ev.oldVersion} → ${DB_VERSION})`);
       const db = r.result;
       for (const t of TABLES) if (!db.objectStoreNames.contains(t)) db.createObjectStore(t, { keyPath: keyOf(t) });
       if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta', { keyPath: 'key' });
       if (ev.oldVersion === 1) upgradeFrom1(r.transaction);
     };
-    r.onsuccess = () => resolve(r.result);
+    r.onsuccess = () => {
+      const db = r.result;
+      // Will eine neuere Version der App umbauen, diese Verbindung freigeben und neu laden (7.5).
+      db.onversionchange = () => { db.close(); if (typeof location !== 'undefined') location.reload(); };
+      step('Datenbank geöffnet');
+      resolve(db);
+    };
     r.onerror = () => reject(r.error);
-    r.onblocked = () => reject(new Error('Die Datenbank ist in einem anderen Fenster geöffnet. Bitte dort schließen.'));
+    // Eine ältere Version hält die Datenbank in einem anderen Fenster offen: warten, bis sie dort
+    // geschlossen ist; danach läuft der Umbau von selbst weiter.
+    r.onblocked = () => step('wartet: Die Datenbank ist in einem anderen Fenster oder Tab der App geöffnet');
   });
 }
 

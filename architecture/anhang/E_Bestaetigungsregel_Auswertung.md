@@ -1,6 +1,6 @@
 # Anhang E: Bestätigung von Störbildern in der Auswertung (ersetzt AUFTRAG 5.1 Schritt 6)
 
-Gehört zu [Architektur_WebApp_Eingriffsprotokoll.md](../Architektur_WebApp_Eingriffsprotokoll.md), Version 0.34.
+Gehört zu [Architektur_WebApp_Eingriffsprotokoll.md](../Architektur_WebApp_Eingriffsprotokoll.md), Version 0.35.
 
 Diese Regel gehört zur Auswertung, nicht zur App. Sie steht hier, weil sie die Anforderungen an die erfassten Daten begründet; wohin sie gehört, ist offen (OP-26). Namen von Kennzahlen und Konfiguration sind die der Auswertung; Felder der Eingriffe sind die englischen Namen des Exports (Anhang C.3).
 

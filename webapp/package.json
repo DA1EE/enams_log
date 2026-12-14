@@ -1,6 +1,6 @@
 {
   "name": "enams-eingriffsdoku-webapp",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "type": "module",
   "description": "ENAMS Eingriffe und Gerätebuch – gemeinsame Oberfläche und Browser-Version (Variante C)",

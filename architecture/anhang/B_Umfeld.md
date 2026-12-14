@@ -1,6 +1,6 @@
 # Anhang B: Umfeld des Standorts
 
-Gehört zu [Architektur_WebApp_Eingriffsprotokoll.md](../Architektur_WebApp_Eingriffsprotokoll.md), Version 0.34. Erläuterungen: Abschnitt 8.3.3; Entscheidung: ADR-77.
+Gehört zu [Architektur_WebApp_Eingriffsprotokoll.md](../Architektur_WebApp_Eingriffsprotokoll.md), Version 0.35. Erläuterungen: Abschnitt 8.3.3; Entscheidung: ADR-77.
 
 Die Angaben zum Umfeld sind feste Angaben des Einsatzes wie Standort und Land: je eine Spalte von `deployment` (Anhang A.3), gültig für den ganzen Einsatz. Ändert sich das Umfeld, beginnt ein neuer Einsatz (6.6). Spalten und Werte sind englisch, die Anzeige deutsch. Alle Angaben sind Pflicht; `NULL` heißt ausdrücklich „unbekannt“ (G3).
 

@@ -1,6 +1,6 @@
 # Anhang G: Schnittstellenspezifikation der Exportdaten für die Auswertung
 
-Gehört zu [Architektur_WebApp_Eingriffsprotokoll.md](../Architektur_WebApp_Eingriffsprotokoll.md), Version 0.34.
+Gehört zu [Architektur_WebApp_Eingriffsprotokoll.md](../Architektur_WebApp_Eingriffsprotokoll.md), Version 0.35.
 
 Dieser Anhang richtet sich an die Entwickler des ENAMS-Auswerteprogramms. Er legt fest, wie die Auswertung die Exporte der App liest und wie sie die Daten zu verstehen hat. Er ist ohne das Architekturdokument lesbar; Verweise in Klammern nennen nur die Quelle einer Festlegung.
 

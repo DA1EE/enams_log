@@ -1,6 +1,6 @@
 # Anhang A: Datenbankschema
 
-Gehört zu [Architektur_WebApp_Eingriffsprotokoll.md](../Architektur_WebApp_Eingriffsprotokoll.md), Version 0.34. Grundsätze: Abschnitt 8.4 und 8.5.
+Gehört zu [Architektur_WebApp_Eingriffsprotokoll.md](../Architektur_WebApp_Eingriffsprotokoll.md), Version 0.35. Grundsätze: Abschnitt 8.4 und 8.5.
 
 Bezeichner englisch, Kommentare deutsch. Jeder Datensatz hat eine `uid` (UUID4) als Primärschlüssel.
 

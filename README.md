@@ -21,8 +21,8 @@ Dies ist ein privates Projekt eines Funkamateurs. Es ist kein offizieller Bestan
 
 | Teil | Stand |
 | --- | --- |
-| Architektur | Version 0.34 (arc42), [architecture/](architecture/) |
-| Browser-Version (Variante C) | Version 0.3.0, [webapp/](webapp/): installierbare Web-App, Daten nur im Browser (IndexedDB), offline nutzbar, auf iPhone und Chromium getestet |
+| Architektur | Version 0.35 (arc42), [architecture/](architecture/) |
+| Browser-Version (Variante C) | Version 0.3.1, [webapp/](webapp/): installierbare Web-App, Daten nur im Browser (IndexedDB), offline nutzbar, auf iPhone und Chromium getestet |
 | Pi-Version (Python, Flask, MariaDB) | noch nicht begonnen; nutzt dieselbe Oberfläche |
 
 ## Ordner

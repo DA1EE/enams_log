@@ -1,6 +1,6 @@
 # Anhang C: Schnittstellen
 
-Gehört zu [Architektur_WebApp_Eingriffsprotokoll.md](../Architektur_WebApp_Eingriffsprotokoll.md), Version 0.34. Grundsätze: Abschnitt 8.13. Wie die Auswertung die Exporte liest und versteht: Anhang G.
+Gehört zu [Architektur_WebApp_Eingriffsprotokoll.md](../Architektur_WebApp_Eingriffsprotokoll.md), Version 0.35. Grundsätze: Abschnitt 8.13. Wie die Auswertung die Exporte liest und versteht: Anhang G.
 
 ## C.1 Allgemeines
 

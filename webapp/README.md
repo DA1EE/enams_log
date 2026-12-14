@@ -1,7 +1,7 @@
 # ENAMS Eingriffe und Gerätebuch – Web-App
 
 Gemeinsame Oberfläche für alle Varianten (ADR-69) und Browser-Version (Variante C, Architektur 7.5 und 8.15).
-Architektur: `../architecture/Architektur_WebApp_Eingriffsprotokoll.md` (Version 0.34).
+Architektur: `../architecture/Architektur_WebApp_Eingriffsprotokoll.md` (Version 0.35).
 
 Reines JavaScript (ES-Module), ohne Framework, ohne Build-Schritt, ohne Abhängigkeiten zur Laufzeit.
 Die App startet leer (8.10); die Startdaten der Station 332 sind nur Testdaten.
@@ -12,6 +12,7 @@ Die App startet leer (8.10); die Startdaten der Station 332 sind nur Testdaten.
 | --- | --- |
 | `index.html`, `css/app.css` | Seitengerüst und Aussehen (aus dem abgestimmten Klick-Prototyp) |
 | `js/app.js` | Oberfläche: Erfassen, Eingriffe, Kategorien über Tage, Gerätebuch, Mehr |
+| `js/boot.js` | Startüberwachung: zeigt nach 8 s ohne Start, wo die App steht und welche Fehler auftraten |
 | `js/api.js` | wählt die Anbindung nach `variant.json`: `{"backend":"local"}` (Browser) oder `{"backend":"http"}` (Pi) |
 | `js/api-local.js` | lokale API mit denselben Pfaden, Datenformaten und Fehlercodes wie Anhang C, dazu `/local/datasets` |
 | `js/api-http.js` | Anbindung an die Pi-Version per `fetch`, Kopf `X-ENAMS-Request: 1` |
@@ -76,7 +77,8 @@ und erwartetem Status, `code` und Teilmuster der Antwort. Der Läufer für die P
    Neue Dateien in die Liste `FILES` in `sw.js` aufnehmen.
 5. **Update auf 0.3.0** (Umfeld fest je Einsatz, ADR-77): Beim ersten Start baut die App die vorhandenen
    Daten im Browser um (IndexedDB-Version 2). Je Einsatz bleibt der Stand des Umfelds zu Beginn; später
-   gültige Werte entfallen. Vorher mit 0.2.1 einen Gesamtexport ziehen.
+   gültige Werte entfallen. Vorher mit 0.2.1 einen Gesamtexport ziehen. Der Umbau wartet, bis kein
+   anderes Fenster der App mehr offen ist (ab 0.3.1 mit Anzeige „wartet: …“).
 
 ## Pi-Version
 

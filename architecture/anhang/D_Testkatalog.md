@@ -1,6 +1,6 @@
 # Anhang D: Testkatalog der App
 
-Gehört zu [Architektur_WebApp_Eingriffsprotokoll.md](../Architektur_WebApp_Eingriffsprotokoll.md), Version 0.34. Grundsätze: Abschnitt 8.14.
+Gehört zu [Architektur_WebApp_Eingriffsprotokoll.md](../Architektur_WebApp_Eingriffsprotokoll.md), Version 0.35. Grundsätze: Abschnitt 8.14.
 
 Tests laufen gegen ein eigenes Testschema `enams_interventions_test` (lokale MariaDB, nie das Betriebsschema), ohne Netz. Die Startdaten der Station 332 sind Testdaten; die App wird ohne sie ausgeliefert. Tests mit „Browser“ laufen in einem Browser mit der Zeitzone `Europe/Berlin`.
 
@@ -182,6 +182,8 @@ Die Browser-Version wird mit WebKit (wie Safari auf dem iPhone) und Chromium gep
 | iPhone-Kennung, nicht im Modus „standalone“ | Band „Bitte zum Home-Bildschirm hinzufügen …“ |
 | Zwei Fenster korrigieren denselben Eingriff | zweites erhält `version_conflict` |
 | Neue Version der App mit geänderter IndexedDB-Version | Daten nach dem Umbau vollständig; Export vorher angeboten *(noch nicht umgesetzt)*. Update 0.2.1 → 0.3.0: je Einsatz das Umfeld zu Beginn am Einsatz, spätere Werte und Protokollzeilen zu Werten entfernt, Datenbank in Version 2 (geprüft 14.12.2026 in Chromium) |
+| Umbau, während eine ältere Version in einem anderen Fenster offen ist | Die neue Version wartet und zeigt nach 8 s „wartet: Die Datenbank ist in einem anderen Fenster … geöffnet“; nach dem Schließen des anderen Fensters startet sie mit den umgebauten Daten (geprüft 14.12.2026 in Chromium, 0.3.1) |
+| Start bleibt hängen oder eine App-Datei fehlt | Nach 8 s „Die App startet nicht“ mit Schritt, Fehlern und „Neu laden“ statt dauerhaft „Wird geladen …“ (geprüft 14.12.2026 in Chromium, 0.3.1) |
 | Netzwerkverkehr während der Nutzung | nur Abruf der App-Dateien, keine Daten |
 | Gesamtexport der Browser-Version in leere Pi-Version übernehmen | gelingt; alle `uid`s und Zeitpunkte gleich |
 | Zweiter Datenbestand angelegt | Kopf zeigt den aktiven Datenbestand mit ENAMS-ID und Gerätename |

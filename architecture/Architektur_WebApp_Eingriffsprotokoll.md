@@ -1,6 +1,6 @@
 # ENAMS-Eingriffsprotokoll und Gerätebuch – Architekturdokumentation
 
-Gliederung nach arc42 · Stand: 14.12.2026 · Entwurf, Version 0.34 · Änderungsverlauf am Ende des Dokuments
+Gliederung nach arc42 · Stand: 14.12.2026 · Entwurf, Version 0.35 · Änderungsverlauf am Ende des Dokuments
 
 **Kennzeichnung:** *(Entwurf)* = Vorschlag, nicht abgestimmt · *(prüfen)* = am Gerät zu prüfen (11.4) · OP-n = offener Punkt (11.3) · RI-n = Risiko (11.1) · TS-n = Lücke im Entwurf (11.2) · ADR-n = Entscheidung (9)
 
@@ -300,6 +300,7 @@ Browser (iPhone, Android, PC) – installierte Web-App, läuft offline
 | Baustein (Datei) | Verantwortung |
 | --- | --- |
 | `index.html`, `app.js` | gemeinsame Oberfläche aller Varianten mit den Seiten aus 8.10, im Browser erzeugt |
+| `boot.js` | Startüberwachung (6.14): zeigt nach 8 s ohne Start den Schritt, bei dem die App steht, und aufgetretene Fehler |
 | `api.js` | wählt die API nach `variant.json`; einziger Zugang der Oberfläche zu den Daten |
 | `api-local.js` | **lokale API:** dieselben Pfade, Operationen, Datenformate und Fehlercodes wie die Endpunkte in Anhang C, dazu die Datenbestände (`/local/datasets`, Anhang C.9) |
 | `api-http.js` | Anbindung an die HTTP-API des Pi; schreibende Anfragen mit Kopf `X-ENAMS-Request` (8.7) |
@@ -315,7 +316,7 @@ Browser (iPhone, Android, PC) – installierte Web-App, läuft offline
 | `schemas/` | dieselben Dateien wie in der Pi-Version |
 | `tests/` | gemeinsame Testfälle als Daten und Läufer für die Browser-Version (8.14); wird nicht ausgeliefert |
 
-Umsetzung: Ordner `webapp/` des Projekts, Browser-Version 0.3.0 (14.12.2026); Aufbau, Tests und Auslieferung in `webapp/README.md`.
+Umsetzung: Ordner `webapp/` des Projekts, Browser-Version 0.3.1 (14.12.2026); Aufbau, Tests und Auslieferung in `webapp/README.md`.
 
 Es gibt **eine Oberfläche für alle Varianten** (Festlegung 13.12.2026, ADR-69). Sie spricht ihre Daten nur über `api.js` an. Welche API dahinter steht, sagt die Datei `variant.json`, die mit der Oberfläche ausgeliefert wird:
 
@@ -413,7 +414,7 @@ Code in `/opt` tauschen, `python3 -m interventions.migrate` (legt vorher automat
 
 ### 6.14 Start der Browser-Version (Variante C)
 
-1. Die installierte Web-App startet aus dem Speicher des Service Workers, auch ohne Netz.
+1. Die installierte Web-App startet aus dem Speicher des Service Workers, auch ohne Netz. Ist sie nach 8 s nicht gestartet, zeigt sie „Die App startet nicht“ mit dem Schritt, bei dem sie steht (z. B. „Datenbank umbauen“, „wartet: Die Datenbank ist in einem anderen Fenster … geöffnet“), den bis dahin aufgetretenen Fehlern und „Neu laden“ (`boot.js`, ab 0.3.1). Das hilft auf dem iPhone, wo keine Entwicklerwerkzeuge greifbar sind.
 2. Bei **jedem Aufruf** prüft sie mit `navigator.storage.persisted()`, ob der Speicher dauerhaft ist, und fragt sonst mit `navigator.storage.persist()` an (Festlegung 13.12.2026). Fehlt die Schnittstelle, gilt der Speicher als nicht dauerhaft.
 3. Sie prüft die Bedingungen für den Hinweis (8.15) und zeigt ihn bei Bedarf oben auf jeder Seite, mit dem Knopf „Jetzt exportieren“.
 4. „Jetzt exportieren“ lädt einen Gesamtexport `enams-full/1` als Datei herunter (auf dem iPhone über „Teilen → In Dateien sichern“) und merkt sich den Zeitpunkt.
@@ -565,7 +566,7 @@ Code in `/opt` tauschen, Migrationen ausführen (8.4.4), Dienst neu starten – 
   - iPhone: in Safari öffnen, „Teilen → Zum Home-Bildschirm“. **Zuerst installieren, dann erfassen:** Die installierte Web-App hat unter iOS einen eigenen Speicher, getrennt von Safari; in Safari Erfasstes ist dort nicht sichtbar (RI-17).
   - Android, PC: „Installieren“ im Browsermenü bzw. in der Adressleiste.
 - **Offline:** Der Service Worker legt alle Dateien beim ersten Aufruf ab. Danach läuft die App ohne Netz.
-- **Updates:** Bei bestehender Verbindung lädt der Service Worker neue Dateien im Hintergrund; die App zeigt „Neue Version verfügbar – neu laden“. Ändert sich das Datenmodell, baut die App die IndexedDB beim ersten Start der neuen Version um (Versionsnummer der IndexedDB). Vorher legt sie einen Gesamtexport zum Herunterladen nahe *(Entwurf, noch nicht umgesetzt)*. Bisher ein Umbau: App 0.3.0 (IndexedDB-Version 2) übernimmt je Einsatz das Umfeld zu Beginn in den Einsatz; spätere Werte und die Protokollzeilen der Werte entfallen (ADR-77).
+- **Updates:** Bei bestehender Verbindung lädt der Service Worker neue Dateien im Hintergrund; die App zeigt „Neue Version verfügbar – neu laden“. Ändert sich das Datenmodell, baut die App die IndexedDB beim ersten Start der neuen Version um (Versionsnummer der IndexedDB). Vorher legt sie einen Gesamtexport zum Herunterladen nahe *(Entwurf, noch nicht umgesetzt)*. Bisher ein Umbau: App 0.3.0 (IndexedDB-Version 2) übernimmt je Einsatz das Umfeld zu Beginn in den Einsatz; spätere Werte und die Protokollzeilen der Werte entfallen (ADR-77). Der Umbau beginnt erst, wenn kein anderes Fenster der App die Datenbank mehr offen hat. Ab 0.3.1 wartet die neue Version darauf (statt abzubrechen) und zeigt es in der Startüberwachung (6.14); eine offene Seite ab 0.3.1 gibt die Datenbank bei einem Umbau selbst frei und lädt neu. Ältere Seiten (bis 0.3.0) tun das nicht: Sie müssen geschlossen werden.
 - **Übergang zur Pi-Version:** Gesamtexport aus der Browser-Version, in der Pi-Version „Daten übernehmen“ (leere Datenbank) oder „Daten zusammenführen“ (8.12.1).
 
 ---
@@ -930,7 +931,7 @@ Zusammenführen ist wiederholbar: Dieselbe Datei ein zweites Mal ergibt nur *gle
 
 ### 8.13 Versionierung und Schnittstellenvertrag
 
-- App-Version: Browser-Version 0.3.0 (14.12.2026; 0.1.0 erste Umsetzung, 0.2.0 Umschalter Ortszeit/UTC, 0.2.1 Hinweis „Über diese App“, 0.3.0 Umfeld als feste Angaben des Einsatzes) *(Entwurf)*; die Nummer dieses Dokuments ist davon unabhängig. Versionsregeln des Auswerteprojekts (2.2). Version in jeder Seite (Fußzeile) und in allen Exporten.
+- App-Version: Browser-Version 0.3.1 (14.12.2026; 0.1.0 erste Umsetzung, 0.2.0 Umschalter Ortszeit/UTC, 0.2.1 Hinweis „Über diese App“, 0.3.0 Umfeld als feste Angaben des Einsatzes, 0.3.1 Startüberwachung) *(Entwurf)*; die Nummer dieses Dokuments ist davon unabhängig. Versionsregeln des Auswerteprojekts (2.2). Version in jeder Seite (Fußzeile) und in allen Exporten.
 - Schemaversion in `schema_version`, in allen Exporten als `schema_version`: derzeit 2 (1 bis App 0.2.1, Umfeld mit Verlauf).
 - Exportformate tragen eine eigene Kennung `name/N` (`enams-interventions/1`, `enams-logbook/1`, `enams-full/1`). Mit den englischen Bezeichnern beginnen alle Formate neu bei 1.
 - **Vertrag** (Festlegung 13.12.2026), Einzelheiten in Anhang C:
@@ -1341,6 +1342,8 @@ Quelle „Berichtsglossar“: Glossar des Berichts der Auswertung, übernommen a
 ## Änderungsverlauf
 
 Abschnittsnummern in den Einträgen bis 0.14 beziehen sich auf die damalige Gliederung (Anhang F).
+
+**0.35 (14.12.2026):** Browser-Version 0.3.1: Startüberwachung `boot.js` nach einem Start, der auf dem iPhone bei „Wird geladen …“ stehen blieb (5.4, 6.14); beim Umbau der IndexedDB wartet die App auf andere Fenster statt abzubrechen, offene Seiten geben die Datenbank frei (7.5); Anhang D.9.
 
 **0.34 (14.12.2026):** Datenmodell vereinfacht (ADR-77): Einordnung, Solaranlage, Wallbox, Wärmepumpe, Batteriespeicher und Powerline-Adapter sind feste Angaben des Einsatzes (Spalten von `deployment`), ohne Verlauf; ändert sich das Umfeld, beginnt ein neuer Einsatz. Es entfallen `site_field`, `site_value`, der Feldkatalog `site_fields.json`, die Trigger `site_value_bi`/`site_value_bu`, die Regeln G5, G9, G10, G13, die Endpunkte `/api/site-fields` und `/api/site-values`, `with_values` und „Stand am …“ (ADR-26, ADR-51, ADR-75 aufgehoben); G3, G4, G8, 6.4 bis 6.7 neu gefasst. Exporte `enams-logbook/1` und `enams-full/1` mit den Angaben am Einsatz statt `values`/`site_values`/`site_fields`, Formatkennung bleibt `/1`; Schemaversion 2. Ältere Gesamtexporte werden beim Einlesen umgewandelt (8.12); die Browser-Version 0.3.0 baut die IndexedDB um (7.5). Anhang B neu als „Umfeld des Standorts“; Anhänge A, C, D, G angepasst.
 
